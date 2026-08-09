@@ -1,0 +1,26 @@
+/* Alto is licensed — add .woff2 files here later and wire them in @font-face.
+   Until then, use a local install if available, else fall back to Roboto. */
+
+@font-face {
+  font-family: 'Alto';
+  src: local('Alto'), local('Alto Regular');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Alto';
+  src: local('Alto Medium');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Alto';
+  src: local('Alto Bold');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}

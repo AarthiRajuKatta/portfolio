@@ -1,0 +1,14 @@
+# Dependencies
+node_modules/
+user/node_modules/
+server/node_modules/
+
+# Environment files
+.env
+**/.env
+user/.env
+server/.env
+.env.*
+!**/.env.example
+!user/.env.example
+!server/.env.example
