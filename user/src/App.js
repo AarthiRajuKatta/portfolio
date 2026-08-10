@@ -3,6 +3,7 @@ import Landing from './screens/landing/Landing';
 import AdminLogin from './screens/adminLogin/AdminLogin';
 import RequireAdmin from './screens/adminLogin/RequireAdmin';
 import AdminDashboard from './screens/adminLogin/AdminDashboard';
+import SocialMedia from './screens/socialMedia/SocialMedia';
 
 function App() {
   return (
@@ -15,6 +16,14 @@ function App() {
           element={
             <RequireAdmin>
               <AdminDashboard />
+            </RequireAdmin>
+          }
+        />
+        <Route
+          path="/admin/social-media"
+          element={
+            <RequireAdmin>
+              <SocialMedia />
             </RequireAdmin>
           }
         />

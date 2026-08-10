@@ -63,3 +63,64 @@ export async function fetchAdminMe() {
 
   return data;
 }
+
+async function adminFetch(path, options = {}) {
+  const token = getAdminToken();
+  if (!token) throw new Error('Not authenticated');
+
+  const response = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+      ...(options.headers || {}),
+    },
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.message || 'Request failed');
+  }
+  return data;
+}
+
+export async function fetchEvents() {
+  const data = await adminFetch('/api/admin/events');
+  return data.events || [];
+}
+
+export async function createEvent(payload) {
+  const data = await adminFetch('/api/admin/events', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  return data.event;
+}
+
+export async function deleteEvent(id) {
+  return adminFetch(`/api/admin/events/${id}`, { method: 'DELETE' });
+}
+
+export async function fetchSocialMediaAdmin() {
+  return adminFetch('/api/admin/social-media');
+}
+
+export async function createSocialMedia(payload) {
+  const data = await adminFetch('/api/admin/social-media', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  return data.item;
+}
+
+export async function updateSocialMedia(id, payload) {
+  const data = await adminFetch(`/api/admin/social-media/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+  return data.item;
+}
+
+export async function deleteSocialMedia(id) {
+  return adminFetch(`/api/admin/social-media/${id}`, { method: 'DELETE' });
+}
