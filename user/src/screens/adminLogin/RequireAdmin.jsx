@@ -1,13 +1,18 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { fetchAdminMe, clearAdminToken } from './adminAuth';
+import { fetchAdminMe, clearAdminToken, isAdminLoggedIn } from './adminAuth';
 import './adminLogin.css';
 
 function RequireAdmin({ children }) {
   const location = useLocation();
-  const [status, setStatus] = useState('loading');
+  const [status, setStatus] = useState(() => (isAdminLoggedIn() ? 'loading' : 'denied'));
 
   useEffect(() => {
+    if (!isAdminLoggedIn()) {
+      setStatus('denied');
+      return undefined;
+    }
+
     let active = true;
 
     fetchAdminMe()

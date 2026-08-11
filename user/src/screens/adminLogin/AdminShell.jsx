@@ -49,9 +49,19 @@ function IconClose() {
   );
 }
 
+function IconUser() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="8" r="3.2" />
+      <path d="M5.5 19.2c1.7-3 4-4.5 6.5-4.5s4.8 1.5 6.5 4.5" />
+    </svg>
+  );
+}
+
 const MENU = [
   { to: '/admin/dashboard', label: 'Dashboard', icon: IconHome, end: true },
   { to: '/admin/social-media', label: 'Social media', icon: IconShare },
+  { to: '/admin/about', label: 'About control', icon: IconUser },
 ];
 
 function AdminShell({ title, email, children, topExtra = null, contentClassName = '' }) {

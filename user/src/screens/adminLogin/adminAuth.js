@@ -25,16 +25,38 @@ export function isAdminLoggedIn() {
   return Boolean(getAdminToken());
 }
 
-const API_BASE = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+const API_BASE = process.env.REACT_APP_API_URL || 'http://127.0.0.1:5000';
+
+async function fetchJson(url, options = {}, timeoutMs = 10000) {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const response = await fetch(url, {
+      ...options,
+      signal: controller.signal,
+      headers: {
+        ...(options.headers || {}),
+      },
+    });
+    const data = await response.json().catch(() => ({}));
+    return { response, data };
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      throw new Error('Server is not responding. Is the backend running on port 5000?');
+    }
+    throw new Error(err.message || 'Network error');
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
 
 export async function loginAdmin(email, password, remember = true) {
-  const response = await fetch(`${API_BASE}/api/admin/login`, {
+  const { response, data } = await fetchJson(`${API_BASE}/api/admin/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password }),
   });
-
-  const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
     throw new Error(data.message || 'Login failed');
@@ -50,11 +72,9 @@ export async function fetchAdminMe() {
     throw new Error('Not authenticated');
   }
 
-  const response = await fetch(`${API_BASE}/api/admin/me`, {
+  const { response, data } = await fetchJson(`${API_BASE}/api/admin/me`, {
     headers: { Authorization: `Bearer ${token}` },
   });
-
-  const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
     clearAdminToken();
@@ -68,16 +88,21 @@ async function adminFetch(path, options = {}) {
   const token = getAdminToken();
   if (!token) throw new Error('Not authenticated');
 
-  const response = await fetch(`${API_BASE}${path}`, {
+  const headers = {
+    Authorization: `Bearer ${token}`,
+    ...(options.headers || {}),
+  };
+
+  // Don't force JSON content-type for FormData uploads
+  if (!(options.body instanceof FormData) && !headers['Content-Type']) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  const { response, data } = await fetchJson(`${API_BASE}${path}`, {
     ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-      ...(options.headers || {}),
-    },
+    headers,
   });
 
-  const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     throw new Error(data.message || 'Request failed');
   }
@@ -123,4 +148,46 @@ export async function updateSocialMedia(id, payload) {
 
 export async function deleteSocialMedia(id) {
   return adminFetch(`/api/admin/social-media/${id}`, { method: 'DELETE' });
+}
+
+export async function fetchAboutAdmin() {
+  return adminFetch('/api/admin/about');
+}
+
+export async function saveAboutAdmin(payload) {
+  const data = await adminFetch('/api/admin/about', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+  return data.about;
+}
+
+export async function uploadAboutResume(file) {
+  const token = getAdminToken();
+  if (!token) throw new Error('Not authenticated');
+
+  const formData = new FormData();
+  formData.append('resume', file);
+
+  const response = await fetch(`${API_BASE}/api/admin/about/resume`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: formData,
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.message || 'Failed to upload resume');
+  }
+  return data.about;
+}
+
+export async function clearAboutResume() {
+  return adminFetch('/api/admin/about/resume', { method: 'DELETE' }).then(
+    (data) => data.about
+  );
+}
+
+export function getApiBase() {
+  return API_BASE;
 }

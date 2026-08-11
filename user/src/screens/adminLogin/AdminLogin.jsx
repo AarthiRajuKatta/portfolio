@@ -17,7 +17,7 @@ function AdminLogin() {
   useEffect(() => {
     if (!isAdminLoggedIn()) {
       setChecking(false);
-      return;
+      return undefined;
     }
 
     let active = true;
@@ -29,8 +29,13 @@ function AdminLogin() {
         if (active) setChecking(false);
       });
 
+    const timeout = window.setTimeout(() => {
+      if (active) setChecking(false);
+    }, 12000);
+
     return () => {
       active = false;
+      window.clearTimeout(timeout);
     };
   }, []);
 

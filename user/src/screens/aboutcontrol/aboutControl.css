@@ -1,0 +1,665 @@
+.ac {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 0;
+  height: 100%;
+  padding: 0.75rem;
+  box-sizing: border-box;
+  background: #efebe3;
+  overflow: auto;
+}
+
+.ac__error,
+.ac__loading {
+  margin: 0;
+  padding: 0.65rem 0.9rem;
+  border-radius: 10px;
+  font-size: 0.82rem;
+}
+
+.ac__error {
+  background: #fdecec;
+  color: #9b1c1c;
+  border: 1px solid #f3c4c4;
+}
+
+.ac__toast {
+  position: fixed;
+  top: 1.1rem;
+  right: 1.1rem;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  max-width: min(22rem, calc(100vw - 1.5rem));
+  padding: 0.75rem 0.85rem;
+  border-radius: 12px;
+  background: #241a08;
+  color: #fffdf8;
+  box-shadow: 0 12px 28px rgba(36, 26, 8, 0.22);
+  animation: ac-toast-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.ac__toast-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: #e8c547;
+  flex-shrink: 0;
+}
+
+.ac__toast p {
+  margin: 0;
+  flex: 1;
+  font-size: 0.84rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.ac__toast-close {
+  border: 0;
+  background: transparent;
+  color: rgba(255, 253, 248, 0.7);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 0.15rem;
+}
+
+.ac__toast-close:hover {
+  color: #fffdf8;
+}
+
+@keyframes ac-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.ac__loading,
+.ac__hint {
+  color: #6b6356;
+}
+
+.ac__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.ac__card {
+  background: #fff;
+  border: 1px solid #e4ddd0;
+  border-radius: 12px;
+  padding: 1rem 1.05rem 1.15rem;
+}
+
+.ac__card-head {
+  margin-bottom: 0.9rem;
+}
+
+.ac__card-head--row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.ac__card-head--row .ac__btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.72rem;
+  line-height: 1.2;
+}
+
+.ac__card-head h2,
+.ac__stats h3 {
+  margin: 0;
+  font-size: 1rem;
+  color: #241a08;
+}
+
+.ac__card-head p {
+  margin: 0.35rem 0 0;
+  color: #6b6356;
+  font-size: 0.82rem;
+}
+
+.ac__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.ac__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #6b6356;
+}
+
+.ac__field--full {
+  grid-column: 1 / -1;
+}
+
+.ac__field input,
+.ac__field textarea,
+.ac__stat-row input {
+  width: 100%;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid #e4ddd0;
+  border-radius: 8px;
+  background: #fffdf8;
+  color: #241a08;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 400;
+  outline: none;
+}
+
+.ac__field input:focus,
+.ac__field textarea:focus,
+.ac__stat-row input:focus {
+  border-color: #c9a227;
+  box-shadow: 0 0 0 3px rgba(232, 197, 71, 0.18);
+}
+
+.ac__resume {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.ac__resume-empty {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-height: 5.5rem;
+  padding: 1rem;
+  border: 1px dashed #d2c9b8;
+  border-radius: 10px;
+  background: #fffdf8;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.ac__resume-empty:hover {
+  border-color: #c9a227;
+  background: #fff8e0;
+}
+
+.ac__resume-empty input,
+.ac__btn input {
+  display: none;
+}
+
+.ac__resume-empty-title {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #241a08;
+}
+
+.ac__resume-empty-hint {
+  font-size: 0.72rem;
+  color: #6b6356;
+}
+
+.ac__resume-file {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid #e4ddd0;
+  border-radius: 10px;
+  background: #fffdf8;
+}
+
+.ac__resume-file-info {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.ac__resume-badge {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.1rem;
+  padding: 0.2rem 0.35rem;
+  border-radius: 5px;
+  background: #241a08;
+  color: #fffdf8;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.ac__resume-file-info a {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #241a08;
+  font-size: 0.84rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.ac__resume-file-info a:hover {
+  color: #8a6a12;
+  text-decoration: underline;
+}
+
+.ac__resume-file-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+
+.ac__resume-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  cursor: pointer;
+}
+
+.ac__resume-action svg {
+  display: none;
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.ac__btn--sm {
+  padding: 0.4rem 0.75rem;
+  font-size: 0.72rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.ac__btn--sm input {
+  display: none;
+}
+
+.ac__roles {
+  display: grid;
+  grid-template-columns: minmax(12rem, 0.85fr) minmax(0, 1.6fr);
+  gap: 0.85rem;
+}
+
+.ac__role-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.ac__role-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+  padding: 0.35rem 0.4rem 0.35rem 0.55rem;
+  border: 1px solid #e4ddd0;
+  border-radius: 10px;
+  background: #fffdf8;
+  color: #241a08;
+}
+
+.ac__role-chip.is-active {
+  border-color: #c9a227;
+  background: #fff8e0;
+}
+
+.ac__role-chip-main {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 0.35rem 0.25rem;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.ac__role-chip-main span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ac__role-chip strong {
+  color: #8a6a12;
+  flex-shrink: 0;
+}
+
+.ac__role-chip-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  flex-shrink: 0;
+}
+
+.ac__icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #6b6356;
+  cursor: pointer;
+}
+
+.ac__icon-btn svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.ac__icon-btn:hover:not(:disabled) {
+  background: rgba(36, 26, 8, 0.06);
+  color: #241a08;
+}
+
+.ac__icon-btn--danger {
+  color: #9b1c1c;
+}
+
+.ac__icon-btn--danger:hover:not(:disabled) {
+  background: #fdecec;
+  color: #9b1c1c;
+}
+
+.ac__icon-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.ac__role-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.85rem;
+  border: 1px solid #e4ddd0;
+  border-radius: 12px;
+  background: #fffdf8;
+}
+
+.ac__stats {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-top: 0.25rem;
+}
+
+.ac__stat-row {
+  display: grid;
+  grid-template-columns: 4.2rem minmax(0, 0.7fr) minmax(0, 1.3fr);
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.ac__stat-place {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #8a6a12;
+}
+
+.ac__actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.ac__btn {
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 0.7rem 1.05rem;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ac__btn--primary {
+  background: #e8c547;
+  border-color: #c9a227;
+  color: #241a08;
+}
+
+.ac__btn--ghost {
+  background: transparent;
+  border-color: #d7d0c3;
+  color: #241a08;
+}
+
+.ac__btn--danger {
+  background: #fdecec;
+  border-color: #f3c4c4;
+  color: #9b1c1c;
+}
+
+.ac__btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 960px) {
+  .ac {
+    padding: 0.55rem;
+    gap: 0.55rem;
+    font-size: 13px;
+  }
+
+  .ac__error,
+  .ac__loading {
+    padding: 0.5rem 0.7rem;
+    font-size: 0.72rem;
+  }
+
+  .ac__toast {
+    top: auto;
+    bottom: 1rem;
+    right: 0.75rem;
+    left: 0.75rem;
+    max-width: none;
+  }
+
+  .ac__toast p {
+    font-size: 0.78rem;
+  }
+
+  .ac__card {
+    padding: 0.75rem 0.8rem 0.9rem;
+    border-radius: 10px;
+  }
+
+  .ac__card-head {
+    margin-bottom: 0.65rem;
+  }
+
+  .ac__card-head h2,
+  .ac__stats h3 {
+    font-size: 0.88rem;
+  }
+
+  .ac__card-head p {
+    font-size: 0.7rem;
+    line-height: 1.4;
+  }
+
+  .ac__grid,
+  .ac__roles {
+    grid-template-columns: 1fr;
+    gap: 0.55rem;
+  }
+
+  .ac__field {
+    font-size: 0.68rem;
+    gap: 0.28rem;
+  }
+
+  .ac__field input,
+  .ac__field textarea,
+  .ac__stat-row input {
+    padding: 0.55rem 0.65rem;
+    font-size: 0.78rem;
+    border-radius: 7px;
+  }
+
+  .ac__resume-empty {
+    min-height: 4.75rem;
+    padding: 0.85rem;
+  }
+
+  .ac__resume-empty-title {
+    font-size: 0.78rem;
+  }
+
+  .ac__resume-empty-hint {
+    font-size: 0.66rem;
+  }
+
+  .ac__resume-file {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.55rem 0.55rem 0.55rem 0.65rem;
+  }
+
+  .ac__resume-file-info a {
+    font-size: 0.76rem;
+  }
+
+  .ac__resume-file-actions {
+    justify-content: flex-end;
+    gap: 0.25rem;
+  }
+
+  .ac__resume-action {
+    width: 2.35rem;
+    height: 2.35rem;
+    padding: 0;
+    border-radius: 8px;
+    justify-content: center;
+    gap: 0;
+  }
+
+  .ac__resume-action svg {
+    display: block;
+    width: 1.15rem;
+    height: 1.15rem;
+    stroke-width: 2;
+  }
+
+  .ac__resume-action-label {
+    display: none;
+  }
+
+  .ac__btn--sm {
+    padding: 0;
+    font-size: 0;
+  }
+
+  .ac__role-chip {
+    padding: 0.3rem 0.35rem 0.3rem 0.45rem;
+    font-size: 0.78rem;
+    gap: 0.15rem;
+  }
+
+  .ac__role-chip-actions {
+    gap: 0;
+  }
+
+  .ac__icon-btn {
+    width: 1.4rem;
+    height: 1.4rem;
+  }
+
+  .ac__icon-btn svg {
+    width: 0.82rem;
+    height: 0.82rem;
+  }
+
+  .ac__role-editor {
+    padding: 0.65rem;
+    gap: 0.55rem;
+  }
+
+  .ac__stat-row {
+    grid-template-columns: 1fr;
+  }
+
+  .ac__stat-place {
+    font-size: 0.65rem;
+  }
+
+  .ac__btn {
+    padding: 0.55rem 0.85rem;
+    font-size: 0.72rem;
+  }
+
+  .ac__card-head--row .ac__btn {
+    padding: 0.35rem 0.65rem;
+    font-size: 0.66rem;
+  }
+
+  .ac__hint {
+    font-size: 0.72rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .ac {
+    font-size: 12px;
+    padding: 0.45rem;
+  }
+
+  .ac__card-head h2,
+  .ac__stats h3 {
+    font-size: 0.82rem;
+  }
+
+  .ac__card-head p {
+    font-size: 0.65rem;
+  }
+
+  .ac__field {
+    font-size: 0.64rem;
+  }
+
+  .ac__field input,
+  .ac__field textarea,
+  .ac__stat-row input {
+    font-size: 0.74rem;
+    padding: 0.5rem 0.6rem;
+  }
+
+  .ac__btn {
+    font-size: 0.68rem;
+    padding: 0.5rem 0.75rem;
+  }
+}

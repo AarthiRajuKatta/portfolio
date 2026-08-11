@@ -1,4 +1,8 @@
+import dns from 'dns';
 import mongoose from 'mongoose';
+
+// Windows/local DNS often refuses MongoDB Atlas SRV lookups from Node.
+dns.setServers(['8.8.8.8', '1.1.1.1']);
 
 let connecting;
 
@@ -13,10 +17,14 @@ export async function connectDb() {
   }
 
   if (!connecting) {
-    connecting = mongoose.connect(uri).then((conn) => {
-      console.log('MongoDB connected');
-      return conn.connection;
-    });
+    connecting = mongoose
+      .connect(uri, {
+        serverSelectionTimeoutMS: 15000,
+      })
+      .then((conn) => {
+        console.log('MongoDB connected');
+        return conn.connection;
+      });
   }
 
   return connecting;
