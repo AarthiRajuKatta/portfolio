@@ -58,10 +58,21 @@ function IconUser() {
   );
 }
 
+function IconLayers() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 4.5 4.8 8.2 12 11.9l7.2-3.7L12 4.5Z" />
+      <path d="M4.8 12.4 12 16.1l7.2-3.7" />
+      <path d="M4.8 16.6 12 20.3l7.2-3.7" />
+    </svg>
+  );
+}
+
 const MENU = [
   { to: '/admin/dashboard', label: 'Dashboard', icon: IconHome, end: true },
   { to: '/admin/social-media', label: 'Social media', icon: IconShare },
   { to: '/admin/about', label: 'About control', icon: IconUser },
+  { to: '/admin/projects', label: 'Featured projects', icon: IconLayers },
 ];
 
 function AdminShell({ title, email, children, topExtra = null, contentClassName = '' }) {

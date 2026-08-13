@@ -188,6 +188,60 @@ export async function clearAboutResume() {
   );
 }
 
+export async function fetchFeaturedAdmin() {
+  return adminFetch('/api/admin/projects');
+}
+
+export async function saveFeaturedSettings(payload) {
+  const data = await adminFetch('/api/admin/projects/settings', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+  return data.settings;
+}
+
+export async function createFeaturedProject(payload) {
+  const data = await adminFetch('/api/admin/projects', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  return data.project;
+}
+
+export async function updateFeaturedProject(id, payload) {
+  const data = await adminFetch(`/api/admin/projects/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+  return data.project;
+}
+
+export async function deleteFeaturedProject(id) {
+  return adminFetch(`/api/admin/projects/${id}`, { method: 'DELETE' });
+}
+
+export async function uploadFeaturedImages(files) {
+  const token = getAdminToken();
+  if (!token) throw new Error('Not authenticated');
+  const list = Array.from(files || []).filter(Boolean);
+  if (!list.length) throw new Error('Choose an image first');
+
+  const formData = new FormData();
+  list.forEach((file) => formData.append('images', file));
+
+  const response = await fetch(`${API_BASE}/api/admin/projects/images`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: formData,
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.message || 'Failed to upload image');
+  }
+  return data.images || [];
+}
+
 export function getApiBase() {
   return API_BASE;
 }

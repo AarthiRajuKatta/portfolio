@@ -299,6 +299,7 @@ function Philosophy() {
           </div>
         </div>
       </div>
+      <div className="philosophy__tail" aria-hidden="true" />
     </section>
   );
 }

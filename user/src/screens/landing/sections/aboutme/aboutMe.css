@@ -79,6 +79,7 @@
 .aboutme__track {
   position: relative;
   height: 560vh;
+  padding-bottom: clamp(4rem, 10vh, 7rem);
   background: var(--about-bg);
 }
 
@@ -89,7 +90,7 @@
   height: 100dvh;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   background: var(--about-bg);
   overflow: hidden;
 }
@@ -98,7 +99,7 @@
   position: relative;
   overflow: hidden;
   background: var(--about-bg);
-  padding: clamp(2rem, 4vw, 3.5rem) clamp(1.25rem, 5vw, 4rem) clamp(2.5rem, 5vw, 4rem);
+  padding: clamp(1.5rem, 3.5vh, 2.75rem) clamp(1.25rem, 5vw, 4rem) clamp(3.25rem, 7vh, 5.5rem);
   width: 100%;
 }
 
@@ -646,7 +647,7 @@
   }
 
   .aboutme__inner {
-    padding: 2rem 1.15rem 4rem;
+    padding: 1.5rem 1.15rem 4.5rem;
   }
 
   .aboutme__visual {

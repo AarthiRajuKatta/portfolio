@@ -5,6 +5,7 @@ import RequireAdmin from './screens/adminLogin/RequireAdmin';
 import AdminDashboard from './screens/adminLogin/AdminDashboard';
 import SocialMedia from './screens/socialMedia/SocialMedia';
 import AboutControl from './screens/aboutcontrol/AboutControl';
+import FeaturedProjects from './screens/featuredProjects/FeaturedProjects';
 import ProjectShowcase from './screens/projectShowcase/ProjectShowcase';
 
 function App() {
@@ -35,6 +36,14 @@ function App() {
           element={
             <RequireAdmin>
               <AboutControl />
+            </RequireAdmin>
+          }
+        />
+        <Route
+          path="/admin/projects"
+          element={
+            <RequireAdmin>
+              <FeaturedProjects />
             </RequireAdmin>
           }
         />

@@ -43,8 +43,11 @@
   height: 100dvh;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   overflow: hidden;
+  padding-top: clamp(3.5rem, 9vh, 6.5rem);
+  padding-bottom: clamp(3.5rem, 9vh, 6.5rem);
+  box-sizing: border-box;
   background:
     radial-gradient(ellipse 70% 50% at 50% -10%, rgba(232, 197, 71, 0.2), transparent 55%),
     linear-gradient(180deg, var(--ph-bg) 0%, var(--ph-bg-deep) 100%);
@@ -96,12 +99,17 @@
   opacity: 1;
 }
 
+.philosophy__tail {
+  height: clamp(5.5rem, 14vh, 10rem);
+  background: var(--ph-bg-deep);
+}
+
 .philosophy__inner {
   position: relative;
   z-index: 1;
   width: 100%;
   margin: 0;
-  padding: clamp(2.75rem, 6vw, 4.5rem) clamp(1.25rem, 5vw, 4rem);
+  padding: 0 clamp(1.25rem, 5vw, 4rem) clamp(2.75rem, 6vw, 4.5rem);
   box-sizing: border-box;
 }
 
@@ -270,7 +278,7 @@
 
 .philosophy__stages-wrap {
   position: relative;
-  padding-bottom: 1.35rem;
+  padding-bottom: clamp(2.75rem, 7vh, 5rem);
 }
 
 .philosophy__stages {

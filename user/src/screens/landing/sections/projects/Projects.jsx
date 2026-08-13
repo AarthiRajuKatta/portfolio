@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PROJECTS } from './projectsData';
+import { DEFAULT_FEATURED_SETTINGS, fetchPublicProjects } from './projectsApi';
 import './projects.css';
 
 function ProjectIcon({ name }) {
@@ -57,26 +58,51 @@ function ProjectIcon({ name }) {
 
 function Projects() {
   const navigate = useNavigate();
-  const [activeId, setActiveId] = useState(PROJECTS[0].id);
+  const [projects, setProjects] = useState(PROJECTS);
+  const [settings, setSettings] = useState(DEFAULT_FEATURED_SETTINGS);
+  const [activeId, setActiveId] = useState(PROJECTS[0]?.id || '');
+
+  useEffect(() => {
+    let active = true;
+    fetchPublicProjects()
+      .then((data) => {
+        if (!active) return;
+        const next = data.projects || PROJECTS;
+        setProjects(next);
+        setSettings(data.settings || DEFAULT_FEATURED_SETTINGS);
+        setActiveId((prev) =>
+          next.some((item) => item.id === prev) ? prev : next[0]?.id || ''
+        );
+      })
+      .catch(() => {
+        if (!active) return;
+        setProjects(PROJECTS);
+        setSettings(DEFAULT_FEATURED_SETTINGS);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (!projects.length) return null;
 
   return (
     <section className="projects" id="projects" aria-labelledby="projects-title">
       <div className="projects__inner">
         <header className="projects__head">
           <div className="projects__meta">
-            <span className="projects__index">03</span>
-            <span className="projects__label">Featured Projects</span>
+            <span className="projects__index">{settings.sectionIndex}</span>
+            <span className="projects__label">{settings.sectionLabel}</span>
           </div>
           <h2 className="projects__title" id="projects-title">
-            <span className="projects__title-strike">One</span> a few more things.
+            <span className="projects__title-strike">{settings.titleStrike}</span>{' '}
+            {settings.titleRest}
           </h2>
-          <p className="projects__lede">
-            Selected builds. Placeholder projects for now—I’ll swap in the real ones later.
-          </p>
+          <p className="projects__lede">{settings.lede}</p>
         </header>
 
-        <div className="projects__accordion" role="tablist" aria-label="Featured projects">
-          {PROJECTS.map((project) => {
+        <div className="projects__accordion" role="tablist" aria-label={settings.sectionLabel}>
+          {projects.map((project) => {
             const isActive = project.id === activeId;
             return (
               <article
@@ -128,7 +154,7 @@ function Projects() {
                         navigate(`/project/${project.id}`);
                       }}
                     >
-                      View about the project
+                      {settings.ctaLabel}
                     </button>
                   </div>
                 </div>
