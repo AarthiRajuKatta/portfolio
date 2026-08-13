@@ -5,12 +5,14 @@ import RequireAdmin from './screens/adminLogin/RequireAdmin';
 import AdminDashboard from './screens/adminLogin/AdminDashboard';
 import SocialMedia from './screens/socialMedia/SocialMedia';
 import AboutControl from './screens/aboutcontrol/AboutControl';
+import ProjectShowcase from './screens/projectShowcase/ProjectShowcase';
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Landing />} />
+        <Route path="/project/:projectId" element={<ProjectShowcase />} />
         <Route path="/admin" element={<AdminLogin />} />
         <Route
           path="/admin/dashboard"
