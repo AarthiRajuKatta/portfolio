@@ -21,6 +21,20 @@
     "tagline": "Payroll, HR, and statutory compliance in one multi-tenant system.",
     "overview": "PaySphere replaced spreadsheet-driven HR with a single platform for employee lifecycle, attendance, payroll, and PF/ESI/PT. I owned the full stack—from tenant isolation and payroll calculation to the React workspace teams actually use at month-end.",
     "constraints": "Statutory accuracy, tenant isolation, and month-end performance had to hold from day one—no “we’ll harden it later.”",
+    "caseStudy": {
+      "featured": true,
+      "problem": "HR teams ran payroll in spreadsheets. Errors, statutory gaps, and no shared source of truth across companies.",
+      "constraints": "Statutory accuracy (PF/ESI/PT), tenant isolation, and month-end performance had to hold from day one—no hardening later.",
+      "architecture": "Shared multi-tenant app with tenant-aware data boundaries, session + RBAC, and a centralized payroll engine. Cache read-heavy summaries; never cache payroll writes.",
+      "implementation": "I owned the full stack: tenant isolation, the payroll calculation pipeline, attendance lock, and the React workspace teams actually use at month-end.",
+      "challenges": "Many companies needed isolated data in one codebase. Statutory math was complex. Approvals were slow and manual.",
+      "solution": "Tenant-aware queries and permissions in the service layer. Transactional, auditable payroll runs. Workflow automation for approvals and payouts.",
+      "results": [
+        "API response time reduced from 850ms → 210ms",
+        "Manual attendance processing reduced by 70%",
+        "Payroll accuracy at 98%"
+      ]
+    },
     "facts": {
       "role": "Full Stack Engineer",
       "team": "Cross-functional product squad",
@@ -229,6 +243,20 @@
     "tagline": "AI assistance inside real clinical workflows—not a chatbot on the side.",
     "overview": "MedAI Care helps clinicians write structured notes and prioritize triage without leaving the care path. I built the Flutter client, Node APIs, and the boundary around Python inference so model updates never block care.",
     "constraints": "Patient data, audit logs, and human-in-the-loop decisions were non-negotiable. Inference had to fail closed, not loudly.",
+    "caseStudy": {
+      "featured": true,
+      "problem": "Clinicians lost hours to notes and informal triage. Tools sat outside the workflow, so they were ignored.",
+      "constraints": "Patient data, audit logs, and human-in-the-loop decisions were non-negotiable. Inference had to fail closed, not loudly.",
+      "architecture": "Flutter client and Node as the system of record. Python inference isolated as its own service so model deploys never freeze clinical writes.",
+      "implementation": "I built the Flutter client, Node APIs, and the boundary around Python inference so model updates never block care.",
+      "challenges": "AI could not write the record unsupervised. Model deploys threatened uptime. Access had to be provable later.",
+      "solution": "Confirm-to-commit on every suggestion. Fail-closed isolated inference. Role-based access plus audit-ready activity logs.",
+      "results": [
+        "Average note time reduced from 12 min → 8 min",
+        "Triage throughput 2×",
+        "100% of AI suggestions require clinician confirmation"
+      ]
+    },
     "facts": {
       "role": "Mobile + Backend Engineer",
       "team": "Clinicians + engineering",
@@ -436,6 +464,20 @@
     "tagline": "A storefront that stays fast when traffic and inventory both spike.",
     "overview": "Orbit Commerce unified catalog, checkout, and ops when slow pages and drifted stock were killing conversion. I focused on LCP, checkout friction, and a cache design that never lies about inventory.",
     "constraints": "Peak traffic could not oversell stock. SQL stayed the source of truth; Redis and the CDN only accelerated reads.",
+    "caseStudy": {
+      "featured": true,
+      "problem": "Storefronts were slow, checkout dropped off, and inventory drifted across channels.",
+      "constraints": "Peak traffic could not oversell stock. SQL stayed the source of truth; Redis and the CDN only accelerated reads.",
+      "architecture": "Next.js storefront, Node checkout, Redis/CDN for hot catalog. SQL reservations at checkout so cache never lies about stock.",
+      "implementation": "I focused on LCP, a shorter validated checkout funnel, and a cache design that never lies about inventory.",
+      "challenges": "Cached catalog lied about stock during spikes. Product pages were origin-heavy. Checkout had too many failure points.",
+      "solution": "SQL reservations at checkout. CDN + Redis with explicit invalidation. Idempotent order creation and a shorter funnel.",
+      "results": [
+        "Median LCP reduced from 3.4s → 1.8s",
+        "Conversion up 28%",
+        "3× peak traffic with 0 oversell incidents"
+      ]
+    },
     "facts": {
       "role": "Full Stack Engineer",
       "team": "Product + growth",

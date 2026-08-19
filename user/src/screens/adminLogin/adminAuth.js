@@ -242,6 +242,38 @@ export async function uploadFeaturedImages(files) {
   return data.images || [];
 }
 
+export async function fetchCaseStudiesAdmin() {
+  return adminFetch('/api/admin/case-studies');
+}
+
+export async function saveCaseStudySettings(payload) {
+  const data = await adminFetch('/api/admin/case-studies/settings', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+  return data.settings;
+}
+
+export async function createCaseStudyCard(payload) {
+  const data = await adminFetch('/api/admin/case-studies', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  return data.card;
+}
+
+export async function updateCaseStudyCard(id, payload) {
+  const data = await adminFetch(`/api/admin/case-studies/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+  return data.card;
+}
+
+export async function deleteCaseStudyCard(id) {
+  return adminFetch(`/api/admin/case-studies/${id}`, { method: 'DELETE' });
+}
+
 export function getApiBase() {
   return API_BASE;
 }

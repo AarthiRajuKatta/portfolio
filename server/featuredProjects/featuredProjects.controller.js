@@ -75,6 +75,11 @@ function mapSettings(doc) {
     factTeam: doc.factTeam || DEFAULT_SETTINGS.factTeam,
     factDuration: doc.factDuration || DEFAULT_SETTINGS.factDuration,
     factStatus: doc.factStatus || DEFAULT_SETTINGS.factStatus,
+    caseStudiesLabel: doc.caseStudiesLabel || DEFAULT_SETTINGS.caseStudiesLabel,
+    caseStudiesTitleStrike: doc.caseStudiesTitleStrike || DEFAULT_SETTINGS.caseStudiesTitleStrike,
+    caseStudiesTitleRest: doc.caseStudiesTitleRest || DEFAULT_SETTINGS.caseStudiesTitleRest,
+    caseStudiesLede: doc.caseStudiesLede || DEFAULT_SETTINGS.caseStudiesLede,
+    caseStudiesCta: doc.caseStudiesCta || DEFAULT_SETTINGS.caseStudiesCta,
   };
 }
 
@@ -117,6 +122,18 @@ function mapProject(doc, { admin = false } = {}) {
     links: {
       live: doc.links?.live || '',
       github: doc.links?.github || '',
+    },
+    caseStudy: {
+      featured: Boolean(doc.caseStudy?.featured),
+      problem: doc.caseStudy?.problem || '',
+      constraints: doc.caseStudy?.constraints || '',
+      architecture: doc.caseStudy?.architecture || '',
+      implementation: doc.caseStudy?.implementation || '',
+      challenges: doc.caseStudy?.challenges || '',
+      solution: doc.caseStudy?.solution || '',
+      results: Array.isArray(doc.caseStudy?.results)
+        ? doc.caseStudy.results.filter(Boolean)
+        : [],
     },
     order: Number.isFinite(Number(doc.order)) ? Number(doc.order) : 0,
     isActive: doc.isActive !== false,
@@ -197,6 +214,26 @@ function projectFromBody(body, fallback = {}) {
     links: {
       live: str(body.links?.live ?? fallback.links?.live),
       github: str(body.links?.github ?? fallback.links?.github),
+    },
+    caseStudy: {
+      featured: Boolean(
+        body.caseStudy?.featured ?? fallback.caseStudy?.featured
+      ),
+      problem: str(body.caseStudy?.problem ?? fallback.caseStudy?.problem),
+      constraints: str(
+        body.caseStudy?.constraints ?? fallback.caseStudy?.constraints
+      ),
+      architecture: str(
+        body.caseStudy?.architecture ?? fallback.caseStudy?.architecture
+      ),
+      implementation: str(
+        body.caseStudy?.implementation ?? fallback.caseStudy?.implementation
+      ),
+      challenges: str(
+        body.caseStudy?.challenges ?? fallback.caseStudy?.challenges
+      ),
+      solution: str(body.caseStudy?.solution ?? fallback.caseStudy?.solution),
+      results: strList(body.caseStudy?.results ?? fallback.caseStudy?.results),
     },
     order: Number.isFinite(Number(body.order))
       ? Number(body.order)

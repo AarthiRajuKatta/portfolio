@@ -47,6 +47,12 @@ export const DEFAULT_FEATURED_SETTINGS = {
   factTeam: 'Team',
   factDuration: 'Duration',
   factStatus: 'Status',
+  caseStudiesLabel: 'Case Studies',
+  caseStudiesTitleStrike: 'Screenshots.',
+  caseStudiesTitleRest: 'the engineering.',
+  caseStudiesLede:
+    'Two or three major builds, opened up—problem, constraints, architecture, and the numbers behind them.',
+  caseStudiesCta: 'Explore the build',
 };
 
 export async function fetchPublicProjects() {

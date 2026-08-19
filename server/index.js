@@ -17,6 +17,10 @@ import {
   featuredProjectsPublicRoutes,
   featuredProjectsAdminRoutes,
 } from './featuredProjects/featuredProjects.routes.js';
+import {
+  caseStudiesPublicRoutes,
+  caseStudiesAdminRoutes,
+} from './caseStudies/caseStudies.routes.js';
 import { RESUMES_DIR } from './aboutControl/aboutControl.controller.js';
 import { connectDb } from './utils/db.js';
 
@@ -43,9 +47,11 @@ app.use('/api/admin/events', adminDashboardEventRoutes);
 app.use('/api/admin/social-media', socialMediaAdminRoutes);
 app.use('/api/admin/about', aboutAdminRoutes);
 app.use('/api/admin/projects', featuredProjectsAdminRoutes);
+app.use('/api/admin/case-studies', caseStudiesAdminRoutes);
 app.use('/api/social-media', socialMediaPublicRoutes);
 app.use('/api/about', aboutPublicRoutes);
 app.use('/api/projects', featuredProjectsPublicRoutes);
+app.use('/api/case-studies', caseStudiesPublicRoutes);
 
 try {
   await connectDb();

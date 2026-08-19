@@ -107,6 +107,10 @@
   gap: 0.7rem;
 }
 
+.fp__fields > .sm__toggle {
+  width: fit-content;
+}
+
 .fp__two {
   display: grid;
   grid-template-columns: 1fr 1fr;

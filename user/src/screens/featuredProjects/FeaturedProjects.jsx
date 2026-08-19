@@ -12,6 +12,7 @@ import {
   uploadFeaturedImages,
 } from '../adminLogin/adminAuth';
 import { projectImageSrc } from '../landing/sections/projects/projectsApi';
+import { emptyCaseStudy } from '../landing/sections/caseStudies/caseStudiesData';
 import '../socialMedia/socialMedia.css';
 import './featuredProjects.css';
 
@@ -106,6 +107,7 @@ function emptyProject() {
     learned: [''],
     next: [''],
     links: { ...EMPTY_LINKS },
+    caseStudy: emptyCaseStudy(),
     order: 0,
     isActive: true,
   };
@@ -373,6 +375,7 @@ function FeaturedProjects() {
       impact: project.impact?.length ? project.impact : [{ value: '', label: '' }],
       learned: project.learned?.length ? project.learned : [''],
       next: project.next?.length ? project.next : [''],
+      caseStudy: { ...emptyCaseStudy(), ...(project.caseStudy || {}) },
     });
     setError('');
   }

@@ -68,11 +68,21 @@ function IconLayers() {
   );
 }
 
+function IconCards() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="4" y="6.5" width="11.5" height="13" rx="1.8" />
+      <path d="M8.5 4.5h10.2A1.8 1.8 0 0 1 20.5 6.3v11" />
+    </svg>
+  );
+}
+
 const MENU = [
   { to: '/admin/dashboard', label: 'Dashboard', icon: IconHome, end: true },
   { to: '/admin/social-media', label: 'Social media', icon: IconShare },
   { to: '/admin/about', label: 'About control', icon: IconUser },
   { to: '/admin/projects', label: 'Featured projects', icon: IconLayers },
+  { to: '/admin/case-studies', label: 'Case studies', icon: IconCards },
 ];
 
 function AdminShell({ title, email, children, topExtra = null, contentClassName = '' }) {

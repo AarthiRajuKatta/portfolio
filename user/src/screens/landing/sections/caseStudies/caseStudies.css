@@ -1,0 +1,260 @@
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap');
+@import '../../../../assets/fonts/alto.css';
+
+.casestudies {
+  --cs-bg: #f4eee3;
+  --cs-bg-deep: #ebe3d4;
+  --cs-paper: #fffdf8;
+  --cs-ink: #17140f;
+  --cs-muted: #6b6458;
+  --cs-yellow: #e8c547;
+  --cs-yellow-deep: #c9a227;
+  --font-display: 'Alto', 'Roboto', sans-serif;
+  --font-body: 'Roboto', sans-serif;
+
+  position: relative;
+  z-index: 2;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 70% 45% at 50% 0%, rgba(232, 197, 71, 0.18), transparent 55%),
+    linear-gradient(180deg, var(--cs-bg) 0%, var(--cs-bg-deep) 100%);
+  color: var(--cs-ink);
+  font-family: var(--font-body);
+  font-size: clamp(13px, 0.7rem + 0.35vw, 16px);
+  padding: clamp(2.8rem, 6vw, 4.5rem) 0 clamp(2rem, 4.5vw, 3rem);
+}
+
+@media (min-width: 901px) {
+  .casestudies {
+    font-size: clamp(14px, 0.8rem + 0.35vw, 17px);
+  }
+}
+
+.casestudies__inner {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0 clamp(1.25rem, 5vw, 4rem);
+}
+
+.casestudies__head {
+  max-width: 42rem;
+  margin: 0 auto clamp(1.6rem, 3.6vw, 2.4rem);
+  text-align: center;
+}
+
+.casestudies__meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 0.75rem;
+}
+
+.casestudies__label {
+  font-size: 68%;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--cs-yellow-deep);
+  font-weight: 500;
+}
+
+.casestudies__title {
+  margin: 0 0 0.65rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.85rem, 1.2rem + 2.6vw, 3.2rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: #17140f;
+}
+
+.casestudies__title-strike {
+  position: relative;
+  color: #8a8172;
+  margin-right: 0.2em;
+}
+
+.casestudies__title-strike::after {
+  content: '';
+  position: absolute;
+  left: -2%;
+  right: -2%;
+  top: 52%;
+  height: 2px;
+  background: #17140f;
+  transform: rotate(-8deg);
+}
+
+.casestudies__lede {
+  margin: 0 auto;
+  max-width: 36rem;
+  font-size: 98%;
+  line-height: 1.55;
+  color: #6b6458;
+}
+
+.casestudies__viewport {
+  --cs-duration: 90s;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+}
+
+.casestudies__track {
+  display: flex;
+  align-items: stretch;
+  width: max-content;
+  padding: 0.5rem 0 0.9rem;
+  animation: cs-marquee var(--cs-duration) linear infinite;
+}
+
+.casestudies__viewport.is-paused .casestudies__track,
+.casestudies__viewport:hover .casestudies__track {
+  animation-play-state: paused;
+}
+
+.casestudies__card {
+  position: relative;
+  isolation: isolate;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: min(26rem, 86vw);
+  min-height: 16.75rem;
+  margin-right: 1.15rem;
+  padding: 2.1rem 2.15rem 2rem;
+  text-align: center;
+  border: 1px solid rgba(232, 197, 71, 0.16);
+  border-radius: 18px;
+  background: #10100e;
+  box-shadow: 0 16px 36px rgba(20, 16, 8, 0.14);
+  box-sizing: border-box;
+}
+
+.casestudies__index {
+  position: absolute;
+  top: 1.05rem;
+  right: 1.15rem;
+  z-index: 1;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  line-height: 1;
+  color: var(--cs-yellow);
+  pointer-events: none;
+}
+
+.casestudies__kind {
+  margin: 0 0 0.55rem;
+  font-size: 70%;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--cs-yellow);
+  font-weight: 700;
+}
+
+.casestudies__prompt {
+  margin: 0 auto 0.85rem;
+  max-width: 18.5rem;
+  font-family: var(--font-display);
+  font-size: 1.38rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  color: #f7f4ea;
+}
+
+.casestudies__rule {
+  display: block;
+  width: 2.1rem;
+  height: 1px;
+  margin: 0 auto 0.9rem;
+  background: var(--cs-yellow);
+  opacity: 0.7;
+}
+
+.casestudies__body {
+  margin: 0;
+  max-width: 20rem;
+  font-size: 90%;
+  line-height: 1.6;
+  color: #c4beaf;
+}
+
+.casestudies__results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.4rem;
+  width: 100%;
+  max-width: 20.5rem;
+}
+
+.casestudies__results li {
+  font-size: 86%;
+  line-height: 1.45;
+  color: #f7f4ea;
+}
+
+.casestudies__hint {
+  margin: 0.85rem auto 0;
+  text-align: center;
+  font-size: 72%;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #8a8172;
+}
+
+@keyframes cs-marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@media (hover: none) {
+  .casestudies__hint {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .casestudies__card {
+    width: min(22rem, 86vw);
+    min-height: 16rem;
+    padding: 1.85rem 1.7rem 1.75rem;
+  }
+
+  .casestudies__prompt {
+    font-size: 1.2rem;
+  }
+
+  .casestudies__hint {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .casestudies__viewport {
+    overflow-x: auto;
+    mask-image: none;
+    -webkit-mask-image: none;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 0.4rem;
+  }
+
+  .casestudies__track {
+    animation: none;
+    padding-left: clamp(1.25rem, 5vw, 4rem);
+    padding-right: clamp(1.25rem, 5vw, 4rem);
+  }
+
+  .casestudies__card {
+    scroll-snap-align: start;
+  }
+}

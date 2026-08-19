@@ -119,6 +119,16 @@ const featuredProjectSchema = new mongoose.Schema(
     learned: { type: [String], default: [] },
     next: { type: [String], default: [] },
     links: { type: linksSchema, default: () => ({}) },
+    caseStudy: {
+      featured: { type: Boolean, default: false },
+      problem: { type: String, default: '', trim: true },
+      constraints: { type: String, default: '', trim: true },
+      architecture: { type: String, default: '', trim: true },
+      implementation: { type: String, default: '', trim: true },
+      challenges: { type: String, default: '', trim: true },
+      solution: { type: String, default: '', trim: true },
+      results: { type: [String], default: [] },
+    },
     order: { type: Number, default: 0 },
     isActive: { type: Boolean, default: true },
   },
@@ -154,6 +164,11 @@ const featuredSettingsSchema = new mongoose.Schema(
     factTeam: { type: String, default: 'Team', trim: true },
     factDuration: { type: String, default: 'Duration', trim: true },
     factStatus: { type: String, default: 'Status', trim: true },
+    caseStudiesLabel: { type: String, default: 'Case Studies', trim: true },
+    caseStudiesTitleStrike: { type: String, default: 'Screenshots.', trim: true },
+    caseStudiesTitleRest: { type: String, default: 'the engineering.', trim: true },
+    caseStudiesLede: { type: String, default: '', trim: true },
+    caseStudiesCta: { type: String, default: 'Explore the build', trim: true },
   },
   { timestamps: true }
 );
@@ -195,4 +210,10 @@ export const DEFAULT_SETTINGS = {
   factTeam: 'Team',
   factDuration: 'Duration',
   factStatus: 'Status',
+  caseStudiesLabel: 'Case Studies',
+  caseStudiesTitleStrike: 'Screenshots.',
+  caseStudiesTitleRest: 'the engineering.',
+  caseStudiesLede:
+    'Two or three major builds, opened up—problem, constraints, architecture, and the numbers behind them.',
+  caseStudiesCta: 'Explore the build',
 };
