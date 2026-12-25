@@ -154,7 +154,8 @@ function CtaLink({ href, children }) {
 }
 
 function ProjectShowcase() {
-  const { projectId } = useParams();
+  const { projectId, slug } = useParams();
+  const projectSlug = slug || projectId;
   const [project, setProject] = useState(null);
   const [others, setOthers] = useState([]);
   const [settings, setSettings] = useState(DEFAULT_FEATURED_SETTINGS);
@@ -171,7 +172,7 @@ function ProjectShowcase() {
     setStatus('loading');
     setProject(null);
 
-    fetchPublicProject(projectId)
+    fetchPublicProject(projectSlug)
       .then((data) => {
         if (!active) return;
         setSettings(data.settings || DEFAULT_FEATURED_SETTINGS);
@@ -181,7 +182,7 @@ function ProjectShowcase() {
       })
       .catch(() => {
         if (!active) return;
-        const fallback = getProjectById(projectId);
+        const fallback = getProjectById(projectSlug);
         if (fallback) {
           setSettings(DEFAULT_FEATURED_SETTINGS);
           setProject(fallback);
@@ -196,7 +197,7 @@ function ProjectShowcase() {
     return () => {
       active = false;
     };
-  }, [projectId]);
+  }, [projectSlug]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -206,7 +207,16 @@ function ProjectShowcase() {
     setOpenDecision(0);
     setOpenStep(0);
     setFlowFocus(0);
-  }, [projectId, project?.id, project?.technologies?.length]);
+  }, [projectSlug, project?.id, project?.technologies?.length]);
+
+  useEffect(() => {
+    if (!project?.name) return undefined;
+    const previousTitle = document.title;
+    document.title = `${project.name} | Aarthi Raju`;
+    return () => {
+      document.title = previousTitle;
+    };
+  }, [project?.name]);
 
   const gallery = useMemo(() => (project ? buildGallery(project) : []), [project]);
 
@@ -607,7 +617,11 @@ function ProjectShowcase() {
           <h2>{settings.moreProjects}</h2>
           <div className="ps__more-grid">
             {others.map((item) => (
-              <Link key={item.id} to={`/project/${item.id}`} className="ps__more-card">
+              <Link
+                key={item.id}
+                to={`/projects/${encodeURIComponent(item.slug || item.id)}`}
+                className="ps__more-card"
+              >
                 <img src={item.image} alt="" />
                 <div>
                   <p>{item.category}</p>

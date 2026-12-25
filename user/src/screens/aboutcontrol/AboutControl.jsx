@@ -112,6 +112,7 @@ function AboutControl() {
           introPrefix: about.introPrefix || 'I AM A,',
           contactTitle: about.contactTitle || '',
           contactCopy: about.contactCopy || '',
+          contactEmail: about.contactEmail || '',
           hireMeLabel: about.hireMeLabel || '',
           downloadCvLabel: about.downloadCvLabel || '',
           resumeFileName: about.resumeFileName || '',
@@ -217,6 +218,7 @@ function AboutControl() {
         introPrefix: form.introPrefix,
         contactTitle: form.contactTitle,
         contactCopy: form.contactCopy,
+        contactEmail: form.contactEmail,
         hireMeLabel: form.hireMeLabel,
         downloadCvLabel: form.downloadCvLabel,
         roles: form.roles.map((role, index) => ({
@@ -299,7 +301,9 @@ function AboutControl() {
 
   const activeRole = form?.roles?.[activeRoleIndex] || null;
   const resumeHref = form?.resumeUrl
-    ? `${getApiBase()}${form.resumeUrl}`
+    ? /^https?:\/\//i.test(form.resumeUrl)
+      ? form.resumeUrl
+      : `${getApiBase()}${form.resumeUrl}`
     : '';
 
   return (
@@ -359,6 +363,15 @@ function AboutControl() {
                   />
                 </label>
                 <label className="ac__field">
+                  <span>Public contact email</span>
+                  <input
+                    type="email"
+                    maxLength={254}
+                    value={form.contactEmail || ''}
+                    onChange={(e) => updateField('contactEmail', e.target.value)}
+                  />
+                </label>
+                <label className="ac__field">
                   <span>Hire me button text</span>
                   <input
                     value={form.hireMeLabel}
@@ -380,7 +393,7 @@ function AboutControl() {
             <section className="ac__card">
               <div className="ac__card-head">
                 <h2>Resume</h2>
-                <p>PDF or Word file. Saved under user/src/assets/resumes.</p>
+                <p>PDF or Word file. Saved in Supabase Storage.</p>
               </div>
               <div className="ac__resume">
                 {form.resumeFileName ? (

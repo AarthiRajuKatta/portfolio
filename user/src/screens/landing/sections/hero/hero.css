@@ -18,6 +18,7 @@
   --hero-portrait-h: 108%;
   --hero-title-lift: 0%;
   --hero-title-bottom: 22%;
+  --hero-top-clearance: clamp(3.5rem, 10vh, 4.5rem);
   --hero-pad-top: calc(clamp(1.25rem, 5vh, 3.5rem) * var(--hero-scale));
 
   position: relative;
@@ -62,7 +63,7 @@
 /* Desktop: stage fills the hero; children stay absolutely placed */
 .hero__stage {
   position: absolute;
-  inset: 0;
+  inset: var(--hero-top-clearance) 0 0;
   z-index: 1;
 }
 
@@ -313,6 +314,7 @@
 @media (max-width: 768px) {
   .hero {
     --hero-name-gap: 0.1rem;
+    --hero-pad-top: clamp(3rem, 15vh, 6rem);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -322,7 +324,8 @@
     min-height: 100svh;
     height: 100svh;
     padding:
-      max(0.35rem, env(safe-area-inset-top)) 0 max(5rem, calc(env(safe-area-inset-bottom) + 4.5rem));
+      max(3.5rem, calc(env(safe-area-inset-top) + 3rem)) 0
+      max(5rem, calc(env(safe-area-inset-bottom) + 4.5rem));
     background: var(--hero-bg);
   }
 
@@ -453,11 +456,14 @@
 @media (max-height: 500px) and (orientation: landscape) {
   .hero {
     --hero-name-gap: 0.15rem;
+    --hero-pad-top: clamp(3rem, 15vh, 4rem);
     min-height: 100svh;
     height: 100svh;
     width: 100%;
     max-width: 100%;
-    padding: 0.35rem 0 max(2rem, env(safe-area-inset-bottom));
+    padding:
+      max(3rem, calc(env(safe-area-inset-top) + 2.5rem)) 0
+      max(2rem, env(safe-area-inset-bottom));
   }
 
   .hero__stage {
@@ -473,6 +479,9 @@
     height: min(88svh, 360px);
     flex-shrink: 0;
     transform: translateX(-15px);
+    animation:
+      hero-portrait-in-landscape 1.35s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both,
+      hero-portrait-float-landscape 6.5s ease-in-out 1.5s infinite;
   }
 
   .hero__title {
@@ -482,6 +491,29 @@
 
   .hero__word {
     font-size: clamp(2.4rem, 9vw, 3.6rem);
+  }
+}
+
+@keyframes hero-portrait-in-landscape {
+  from {
+    opacity: 0;
+    transform: translate(-15px, 2%) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(-15px, 0) scale(1);
+  }
+}
+
+@keyframes hero-portrait-float-landscape {
+  0%,
+  100% {
+    transform: translate(-15px, 0);
+  }
+
+  50% {
+    transform: translate(-15px, -1%);
   }
 }
 

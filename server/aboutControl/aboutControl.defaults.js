@@ -1,68 +1,9 @@
-import mongoose from 'mongoose';
-
-const statSchema = new mongoose.Schema(
-  {
-    value: { type: String, default: '', trim: true },
-    label: { type: String, default: '', trim: true },
-    place: {
-      type: String,
-      enum: ['top', 'mid', 'bottom'],
-      default: 'top',
-    },
-  },
-  { _id: false }
-);
-
-const roleSchema = new mongoose.Schema(
-  {
-    role: { type: String, required: true, trim: true },
-    tagline: { type: String, default: '', trim: true },
-    body: { type: String, default: '', trim: true },
-    order: { type: Number, default: 0 },
-    stats: {
-      type: [statSchema],
-      default: () => [
-        { value: '', label: '', place: 'top' },
-        { value: '', label: '', place: 'mid' },
-        { value: '', label: '', place: 'bottom' },
-      ],
-    },
-  },
-  { _id: true }
-);
-
-const aboutControlSchema = new mongoose.Schema(
-  {
-    key: { type: String, default: 'main', unique: true },
-    introPrefix: { type: String, default: 'I AM A,', trim: true },
-    contactTitle: { type: String, default: 'Contact', trim: true },
-    contactCopy: {
-      type: String,
-      default:
-        'Open to collaborations, product builds, and thoughtful engineering conversations.',
-      trim: true,
-    },
-    hireMeLabel: { type: String, default: 'Hire me', trim: true },
-    downloadCvLabel: { type: String, default: 'Download CV', trim: true },
-    resumeFileName: { type: String, default: '' },
-    resumeOriginalName: { type: String, default: '' },
-    roles: { type: [roleSchema], default: [] },
-  },
-  { timestamps: true }
-);
-
-// Drop cached old model so schema changes apply cleanly on restart
-if (mongoose.models.AboutControl) {
-  delete mongoose.models.AboutControl;
-}
-
-export const AboutControl = mongoose.model('AboutControl', aboutControlSchema);
-
 export const DEFAULT_ABOUT = {
   introPrefix: 'I AM A,',
   contactTitle: 'Contact',
   contactCopy:
     'Open to collaborations, product builds, and thoughtful engineering conversations.',
+  contactEmail: '',
   hireMeLabel: 'Hire me',
   downloadCvLabel: 'Download CV',
   resumeFileName: '',

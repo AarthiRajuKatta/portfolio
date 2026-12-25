@@ -274,6 +274,78 @@ export async function deleteCaseStudyCard(id) {
   return adminFetch(`/api/admin/case-studies/${id}`, { method: 'DELETE' });
 }
 
+export async function fetchTechnicalExpertiseAdmin() {
+  const data = await adminFetch('/api/admin/technical-expertise');
+  if (!Array.isArray(data.cards)) {
+    throw new Error('The technical expertise response is invalid');
+  }
+  return data.cards;
+}
+
+export async function createTechnicalExpertiseCard(payload) {
+  const data = await adminFetch('/api/admin/technical-expertise', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  return data.card;
+}
+
+export async function updateTechnicalExpertiseCard(id, payload) {
+  const data = await adminFetch(`/api/admin/technical-expertise/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+  return data.card;
+}
+
+export async function deleteTechnicalExpertiseCard(id) {
+  return adminFetch(`/api/admin/technical-expertise/${id}`, { method: 'DELETE' });
+}
+
+export async function fetchConnectSectionAdmin() {
+  const data = await adminFetch('/api/admin/connect-section');
+  if (!data.section) {
+    throw new Error('The connect section response is invalid');
+  }
+  return data.section;
+}
+
+export async function updateConnectSectionAdmin(payload) {
+  const data = await adminFetch('/api/admin/connect-section', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+  return data.section;
+}
+
+export async function fetchEngineeringJourneyAdmin() {
+  const data = await adminFetch('/api/admin/engineering-journey');
+  if (!Array.isArray(data.milestones)) {
+    throw new Error('The engineering journey response is invalid');
+  }
+  return data.milestones;
+}
+
+export async function createEngineeringJourneyMilestone(payload) {
+  const data = await adminFetch('/api/admin/engineering-journey', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  return data.milestone;
+}
+
+export async function updateEngineeringJourneyMilestone(id, payload) {
+  const data = await adminFetch(`/api/admin/engineering-journey/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+  return data.milestone;
+}
+
+export async function deleteEngineeringJourneyMilestone(id) {
+  return adminFetch(`/api/admin/engineering-journey/${id}`, { method: 'DELETE' });
+}
+
 export function getApiBase() {
   return API_BASE;
 }

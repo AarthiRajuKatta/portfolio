@@ -77,12 +77,43 @@ function IconCards() {
   );
 }
 
+function IconMap() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="m3.5 6 5-2 7 2 5-2v14l-5 2-7-2-5 2V6Z" />
+      <path d="M8.5 4v14M15.5 6v14" />
+      <circle cx="12" cy="10" r="1.5" />
+    </svg>
+  );
+}
+
+function IconExpertise() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3Z" />
+      <path d="m19 16 .7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7Z" />
+    </svg>
+  );
+}
+
+function IconConnect() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 12h4l2.2-5 3.6 10 2.2-5H20" />
+      <circle cx="12" cy="12" r="9" />
+    </svg>
+  );
+}
+
 const MENU = [
   { to: '/admin/dashboard', label: 'Dashboard', icon: IconHome, end: true },
   { to: '/admin/social-media', label: 'Social media', icon: IconShare },
   { to: '/admin/about', label: 'About control', icon: IconUser },
   { to: '/admin/projects', label: 'Featured projects', icon: IconLayers },
   { to: '/admin/case-studies', label: 'Case studies', icon: IconCards },
+  { to: '/admin/technical-expertise', label: 'Technical expertise', icon: IconExpertise },
+  { to: '/admin/engineering-journey', label: 'Engineering journey', icon: IconMap },
+  { to: '/admin/connect-section', label: 'Connect section', icon: IconConnect },
 ];
 
 function AdminShell({ title, email, children, topExtra = null, contentClassName = '' }) {

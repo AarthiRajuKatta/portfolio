@@ -387,7 +387,7 @@ function FeaturedProjects() {
     setError('');
     try {
       const images = await uploadFeaturedImages(files);
-      showToast('Image saved to assets/projects.');
+      showToast('Image uploaded to Supabase Storage.');
       return images.map((item) => item.url);
     } catch (err) {
       setError(err.message || 'Failed to upload image');

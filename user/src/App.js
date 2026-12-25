@@ -8,12 +8,16 @@ import AboutControl from './screens/aboutcontrol/AboutControl';
 import FeaturedProjects from './screens/featuredProjects/FeaturedProjects';
 import CaseStudiesAdmin from './screens/caseStudiesAdmin/CaseStudiesAdmin';
 import ProjectShowcase from './screens/projectShowcase/ProjectShowcase';
+import JourneyAdmin from './screens/engineeringJourneyAdmin/JourneyAdmin';
+import TechnicalExpertiseAdmin from './screens/technicalExpertiseAdmin/TechnicalExpertiseAdmin';
+import ConnectAdmin from './screens/connectAdmin/ConnectAdmin';
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Landing />} />
+        <Route path="/projects/:slug" element={<ProjectShowcase />} />
         <Route path="/project/:projectId" element={<ProjectShowcase />} />
         <Route path="/admin" element={<AdminLogin />} />
         <Route
@@ -53,6 +57,30 @@ function App() {
           element={
             <RequireAdmin>
               <CaseStudiesAdmin />
+            </RequireAdmin>
+          }
+        />
+        <Route
+          path="/admin/engineering-journey"
+          element={
+            <RequireAdmin>
+              <JourneyAdmin />
+            </RequireAdmin>
+          }
+        />
+        <Route
+          path="/admin/technical-expertise"
+          element={
+            <RequireAdmin>
+              <TechnicalExpertiseAdmin />
+            </RequireAdmin>
+          }
+        />
+        <Route
+          path="/admin/connect-section"
+          element={
+            <RequireAdmin>
+              <ConnectAdmin />
             </RequireAdmin>
           }
         />

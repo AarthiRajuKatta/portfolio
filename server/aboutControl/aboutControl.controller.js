@@ -1,12 +1,14 @@
-import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
-import { AboutControl, DEFAULT_ABOUT } from './aboutControl.model.js';
-import { isDbReady } from '../utils/db.js';
+import { DEFAULT_ABOUT } from './aboutControl.defaults.js';
+import { getSupabaseClient, isDbReady } from '../utils/db.js';
+import { deleteRecord, getRecord, saveRecord, upsertRecord } from '../utils/portfolioStore.js';
+import {
+  deletePortfolioAsset,
+  getPortfolioAssetUrl,
+  uploadPortfolioAsset,
+} from '../utils/mediaStorage.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-export const RESUMES_DIR = path.resolve(__dirname, '../../user/src/assets/resumes');
+const COLLECTION = 'about_content';
 
 function requireDb(res) {
   if (!isDbReady()) {
@@ -14,10 +16,6 @@ function requireDb(res) {
     return false;
   }
   return true;
-}
-
-function ensureResumesDir() {
-  fs.mkdirSync(RESUMES_DIR, { recursive: true });
 }
 
 function mapRole(role, index = 0) {
@@ -49,17 +47,22 @@ function mapAbout(doc) {
   const roles = [...(doc.roles || [])]
     .map((role, index) => mapRole(role, index))
     .sort((a, b) => a.order - b.order);
+  const resumeStoragePath = doc.resumeStoragePath || '';
+  const resumeFileName = resumeStoragePath
+    ? doc.resumeFileName || path.basename(resumeStoragePath)
+    : '';
 
   return {
     introPrefix: doc.introPrefix || 'I AM A,',
     contactTitle: doc.contactTitle || '',
     contactCopy: doc.contactCopy || '',
+    contactEmail: doc.contactEmail || '',
     hireMeLabel: doc.hireMeLabel || '',
     downloadCvLabel: doc.downloadCvLabel || '',
-    resumeFileName: doc.resumeFileName || '',
-    resumeOriginalName: doc.resumeOriginalName || '',
-    resumeUrl: doc.resumeFileName
-      ? `/assets/resumes/${encodeURIComponent(doc.resumeFileName)}`
+    resumeFileName,
+    resumeOriginalName: resumeFileName ? doc.resumeOriginalName || '' : '',
+    resumeUrl: resumeStoragePath
+      ? getPortfolioAssetUrl(getSupabaseClient(), resumeStoragePath)
       : '',
     roles,
   };
@@ -67,17 +70,14 @@ function mapAbout(doc) {
 
 async function getOrCreateAbout() {
   // Replace legacy documents that still use eyebrow/title fields
-  const existing = await AboutControl.findOne({ key: 'main' }).lean();
+  const existing = await getRecord(COLLECTION, 'main');
   if (existing && existing.introPrefix == null) {
-    await AboutControl.deleteMany({ key: 'main' });
+    await deleteRecord(COLLECTION, 'main');
   }
 
-  let doc = await AboutControl.findOne({ key: 'main' });
+  let doc = existing?.introPrefix != null ? existing : null;
   if (!doc) {
-    doc = await AboutControl.create({
-      key: 'main',
-      ...DEFAULT_ABOUT,
-    });
+    doc = await upsertRecord(COLLECTION, 'main', { key: 'main', ...DEFAULT_ABOUT });
   }
   return doc;
 }
@@ -111,6 +111,13 @@ export async function updateAbout(req, res) {
     if (body.introPrefix != null) doc.introPrefix = String(body.introPrefix).trim();
     if (body.contactTitle != null) doc.contactTitle = String(body.contactTitle).trim();
     if (body.contactCopy != null) doc.contactCopy = String(body.contactCopy).trim();
+    if (body.contactEmail != null) {
+      const contactEmail = String(body.contactEmail).trim().toLowerCase();
+      if (contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) {
+        return res.status(400).json({ message: 'Enter a valid contact email address.' });
+      }
+      doc.contactEmail = contactEmail;
+    }
     if (body.hireMeLabel != null) doc.hireMeLabel = String(body.hireMeLabel).trim();
     if (body.downloadCvLabel != null) {
       doc.downloadCvLabel = String(body.downloadCvLabel).trim();
@@ -139,8 +146,8 @@ export async function updateAbout(req, res) {
       });
     }
 
-    await doc.save();
-    res.json({ about: mapAbout(doc) });
+    const saved = await saveRecord(COLLECTION, 'main', doc);
+    res.json({ about: mapAbout(saved) });
   } catch (err) {
     res.status(500).json({ message: err.message || 'Failed to save about content' });
   }
@@ -153,21 +160,33 @@ export async function uploadResume(req, res) {
       return res.status(400).json({ message: 'Resume file is required' });
     }
 
-    ensureResumesDir();
     const doc = await getOrCreateAbout();
+    const client = getSupabaseClient();
+    const previousPath = doc.resumeStoragePath || '';
+    const uploaded = await uploadPortfolioAsset(client, req.file, 'resumes');
+    doc.resumeStoragePath = uploaded.path;
+    doc.resumeFileName = path.basename(uploaded.path);
+    doc.resumeOriginalName = req.file.originalname || doc.resumeFileName;
 
-    if (doc.resumeFileName) {
-      const previous = path.join(RESUMES_DIR, doc.resumeFileName);
-      if (fs.existsSync(previous)) {
-        fs.unlinkSync(previous);
+    let saved;
+    try {
+      saved = await saveRecord(COLLECTION, 'main', doc);
+    } catch (saveError) {
+      try {
+        await deletePortfolioAsset(client, uploaded.path);
+      } catch (cleanupError) {
+        throw new Error(
+          `${saveError.message} Also failed to remove the new Supabase file: ${cleanupError.message}`,
+        );
       }
+      throw saveError;
     }
 
-    doc.resumeFileName = req.file.filename;
-    doc.resumeOriginalName = req.file.originalname || req.file.filename;
-    await doc.save();
+    if (previousPath) {
+      await deletePortfolioAsset(client, previousPath);
+    }
 
-    res.json({ about: mapAbout(doc) });
+    res.json({ about: mapAbout(saved) });
   } catch (err) {
     res.status(500).json({ message: err.message || 'Failed to upload resume' });
   }
@@ -177,19 +196,17 @@ export async function clearResume(_req, res) {
   if (!requireDb(res)) return;
   try {
     const doc = await getOrCreateAbout();
-    if (doc.resumeFileName) {
-      const previous = path.join(RESUMES_DIR, doc.resumeFileName);
-      if (fs.existsSync(previous)) {
-        fs.unlinkSync(previous);
-      }
-    }
+    const previousPath = doc.resumeStoragePath || '';
+    const client = getSupabaseClient();
+    doc.resumeStoragePath = '';
     doc.resumeFileName = '';
     doc.resumeOriginalName = '';
-    await doc.save();
-    res.json({ about: mapAbout(doc) });
+    const saved = await saveRecord(COLLECTION, 'main', doc);
+    if (previousPath) {
+      await deletePortfolioAsset(client, previousPath);
+    }
+    res.json({ about: mapAbout(saved) });
   } catch (err) {
     res.status(500).json({ message: err.message || 'Failed to remove resume' });
   }
 }
-
-ensureResumesDir();

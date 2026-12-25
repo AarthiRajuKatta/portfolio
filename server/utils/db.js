@@ -1,35 +1,47 @@
-import dns from 'dns';
-import mongoose from 'mongoose';
+import { createClient } from '@supabase/supabase-js';
+import { ensurePortfolioBucket } from './mediaStorage.js';
 
-// Windows/local DNS often refuses MongoDB Atlas SRV lookups from Node.
-dns.setServers(['8.8.8.8', '1.1.1.1']);
-
-let connecting;
+let supabase;
 
 export async function connectDb() {
-  const uri = process.env.MONGODB_URI?.trim();
-  if (!uri) {
-    throw new Error('MONGODB_URI is missing in server/.env');
+  if (supabase) return supabase;
+
+  const url = String(process.env.SUPABASE_URL || '').trim();
+  const serviceRoleKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  if (!url || !serviceRoleKey) {
+    throw new Error(
+      'Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in server/.env. Keep the service-role key server-only.',
+    );
   }
 
-  if (mongoose.connection.readyState === 1) {
-    return mongoose.connection;
+  const client = createClient(url, serviceRoleKey, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+      detectSessionInUrl: false,
+    },
+  });
+
+  const { error } = await client.from('portfolio_records').select('id').limit(1);
+  if (error) {
+    throw new Error(
+      `Supabase connection failed. Check the URL/key and apply server/supabase-schema.sql: ${error.message}`,
+    );
   }
 
-  if (!connecting) {
-    connecting = mongoose
-      .connect(uri, {
-        serverSelectionTimeoutMS: 15000,
-      })
-      .then((conn) => {
-        console.log('MongoDB connected');
-        return conn.connection;
-      });
-  }
+  await ensurePortfolioBucket(client);
+  supabase = client;
+  console.log('Supabase connected');
+  return supabase;
+}
 
-  return connecting;
+export function getSupabaseClient() {
+  if (!supabase) {
+    throw new Error('Supabase is not connected.');
+  }
+  return supabase;
 }
 
 export function isDbReady() {
-  return mongoose.connection.readyState === 1;
+  return Boolean(supabase);
 }

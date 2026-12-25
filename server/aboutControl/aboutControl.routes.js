@@ -3,7 +3,6 @@ import multer from 'multer';
 import { Router } from 'express';
 import { requireAdmin } from '../adminLogin/adminLogin.middleware.js';
 import {
-  RESUMES_DIR,
   getPublicAbout,
   getAdminAbout,
   updateAbout,
@@ -11,20 +10,8 @@ import {
   clearResume,
 } from './aboutControl.controller.js';
 
-const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => {
-    cb(null, RESUMES_DIR);
-  },
-  filename: (_req, file, cb) => {
-    const safe = String(file.originalname || 'resume')
-      .replace(/[^a-zA-Z0-9._-]/g, '_')
-      .slice(0, 80);
-    cb(null, `${Date.now()}-${safe}`);
-  },
-});
-
 const upload = multer({
-  storage,
+  storage: multer.memoryStorage(),
   limits: { fileSize: 8 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
     const allowed = [

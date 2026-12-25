@@ -151,7 +151,7 @@ function Projects() {
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        navigate(`/project/${project.id}`);
+                        navigate(`/projects/${encodeURIComponent(project.slug || project.id)}`);
                       }}
                     >
                       {settings.ctaLabel}

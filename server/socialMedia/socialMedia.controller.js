@@ -1,5 +1,15 @@
-import { SocialMedia, SOCIAL_ICON_OPTIONS } from './socialMedia.model.js';
+import { SOCIAL_ICON_OPTIONS } from './socialMedia.constants.js';
 import { isDbReady } from '../utils/db.js';
+import {
+  countRecords,
+  deleteRecord,
+  getRecord,
+  insertRecord,
+  listRecords,
+  saveRecord,
+} from '../utils/portfolioStore.js';
+
+const COLLECTION = 'social_media';
 
 function requireDb(res) {
   if (!isDbReady()) {
@@ -11,7 +21,7 @@ function requireDb(res) {
 
 function mapItem(doc) {
   return {
-    id: doc._id.toString(),
+    id: String(doc._id),
     name: doc.name,
     url: doc.url,
     icon: doc.icon,
@@ -23,7 +33,10 @@ function mapItem(doc) {
 export async function listPublic(_req, res) {
   if (!requireDb(res)) return;
   try {
-    const items = await SocialMedia.find({ isActive: true }).sort({ order: 1, createdAt: 1 }).lean();
+    const items = await listRecords(COLLECTION, {
+      filter: { isActive: true },
+      sort: { order: 1, createdAt: 1 },
+    });
     res.json({ items: items.map(mapItem) });
   } catch (err) {
     res.status(500).json({ message: err.message || 'Failed to load social media' });
@@ -33,7 +46,9 @@ export async function listPublic(_req, res) {
 export async function listAdmin(_req, res) {
   if (!requireDb(res)) return;
   try {
-    const items = await SocialMedia.find().sort({ order: 1, createdAt: 1 }).lean();
+    const items = await listRecords(COLLECTION, {
+      sort: { order: 1, createdAt: 1 },
+    });
     res.json({ items: items.map(mapItem), icons: SOCIAL_ICON_OPTIONS });
   } catch (err) {
     res.status(500).json({ message: err.message || 'Failed to load social media' });
@@ -51,8 +66,8 @@ export async function createItem(req, res) {
       return res.status(400).json({ message: 'Invalid icon option' });
     }
 
-    const count = await SocialMedia.countDocuments();
-    const item = await SocialMedia.create({
+    const count = await countRecords(COLLECTION);
+    const item = await insertRecord(COLLECTION, {
       name: String(name).trim(),
       url: String(url).trim(),
       icon: icon || 'browser',
@@ -70,7 +85,7 @@ export async function updateItem(req, res) {
   if (!requireDb(res)) return;
   try {
     const { name, url, icon, order, isActive } = req.body || {};
-    const item = await SocialMedia.findById(req.params.id);
+    const item = await getRecord(COLLECTION, req.params.id);
     if (!item) return res.status(404).json({ message: 'Item not found' });
 
     if (name != null) item.name = String(name).trim();
@@ -84,8 +99,8 @@ export async function updateItem(req, res) {
     if (order != null) item.order = Number(order) || 0;
     if (isActive != null) item.isActive = Boolean(isActive);
 
-    await item.save();
-    res.json({ item: mapItem(item) });
+    const saved = await saveRecord(COLLECTION, item._id, item);
+    res.json({ item: mapItem(saved) });
   } catch (err) {
     res.status(500).json({ message: err.message || 'Failed to update item' });
   }
@@ -94,7 +109,7 @@ export async function updateItem(req, res) {
 export async function deleteItem(req, res) {
   if (!requireDb(res)) return;
   try {
-    const deleted = await SocialMedia.findByIdAndDelete(req.params.id);
+    const deleted = await deleteRecord(COLLECTION, req.params.id);
     if (!deleted) return res.status(404).json({ message: 'Item not found' });
     res.json({ ok: true });
   } catch (err) {

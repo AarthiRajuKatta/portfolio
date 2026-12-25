@@ -96,7 +96,11 @@ function AboutMe() {
   const roles = about.roles;
   const active = roles[Math.min(activeIndex, roles.length - 1)];
   const dirClass = direction >= 0 ? 'is-down' : 'is-up';
-  const resumeHref = about.resumeUrl ? `${API_BASE}${about.resumeUrl}` : '';
+  const resumeHref = about.resumeUrl
+    ? /^https?:\/\//i.test(about.resumeUrl)
+      ? about.resumeUrl
+      : `${API_BASE}${about.resumeUrl}`
+    : '';
   const stats = (active.stats || []).filter((stat) => stat.value || stat.label);
 
   return (
@@ -113,7 +117,11 @@ function AboutMe() {
         />
       </svg>
 
-      <div className="aboutme__track" ref={trackRef}>
+      <div
+        className="aboutme__track"
+        ref={trackRef}
+        style={{ '--about-track-height': `${roles.length * 100}vh` }}
+      >
         <div className="aboutme__sticky">
           <div className="aboutme__inner">
             <div className="aboutme__glow" aria-hidden="true" />

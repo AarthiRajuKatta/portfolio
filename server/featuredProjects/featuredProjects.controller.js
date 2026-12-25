@@ -2,15 +2,29 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import {
-  FeaturedProject,
-  FeaturedSettings,
   DEFAULT_SETTINGS,
   PROJECT_ICON_OPTIONS,
-} from './featuredProjects.model.js';
-import { isDbReady } from '../utils/db.js';
+} from './featuredProjects.constants.js';
+import { getSupabaseClient, isDbReady } from '../utils/db.js';
+import {
+  deletePortfolioAsset,
+  uploadPortfolioAsset,
+} from '../utils/mediaStorage.js';
+import {
+  countRecords,
+  deleteRecord,
+  getRecord,
+  insertManyRecords,
+  insertRecord,
+  listRecords,
+  saveRecord,
+  upsertRecord,
+} from '../utils/portfolioStore.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const PROJECT_COLLECTION = 'featured_projects';
+const SETTINGS_COLLECTION = 'featured_settings';
 
 function loadSeedProjects() {
   try {
@@ -140,7 +154,7 @@ function mapProject(doc, { admin = false } = {}) {
   };
 
   if (admin) {
-    project._id = doc._id ? doc._id.toString() : '';
+    project._id = doc._id ? String(doc._id) : '';
   }
 
   return project;
@@ -243,15 +257,18 @@ function projectFromBody(body, fallback = {}) {
 }
 
 async function getOrCreateSettings() {
-  let doc = await FeaturedSettings.findOne({ key: 'main' });
+  let doc = await getRecord(SETTINGS_COLLECTION, 'main');
   if (!doc) {
-    doc = await FeaturedSettings.create({ key: 'main', ...DEFAULT_SETTINGS });
+    doc = await upsertRecord(SETTINGS_COLLECTION, 'main', {
+      key: 'main',
+      ...DEFAULT_SETTINGS,
+    });
   }
   return doc;
 }
 
 async function ensureSeeded() {
-  const count = await FeaturedProject.countDocuments();
+  const count = await countRecords(PROJECT_COLLECTION);
   if (count > 0) return;
 
   const seed = loadSeedProjects().map((project, index) => ({
@@ -264,7 +281,7 @@ async function ensureSeeded() {
   }));
 
   if (seed.length) {
-    await FeaturedProject.insertMany(seed);
+    await insertManyRecords(PROJECT_COLLECTION, seed);
   }
 }
 
@@ -274,7 +291,10 @@ export async function listPublic(_req, res) {
     await ensureSeeded();
     const [settingsDoc, projects] = await Promise.all([
       getOrCreateSettings(),
-      FeaturedProject.find({ isActive: true }).sort({ order: 1, createdAt: 1 }).lean(),
+      listRecords(PROJECT_COLLECTION, {
+        filter: { isActive: true },
+        sort: { order: 1, createdAt: 1 },
+      }),
     ]);
     res.json({
       settings: mapSettings(settingsDoc),
@@ -290,14 +310,15 @@ export async function getPublicBySlug(req, res) {
   try {
     await ensureSeeded();
     const slug = slugify(req.params.slug);
-    const [settingsDoc, project, others] = await Promise.all([
+    const [settingsDoc, projects] = await Promise.all([
       getOrCreateSettings(),
-      FeaturedProject.findOne({ slug, isActive: true }).lean(),
-      FeaturedProject.find({ isActive: true, slug: { $ne: slug } })
-        .sort({ order: 1, createdAt: 1 })
-        .limit(3)
-        .lean(),
+      listRecords(PROJECT_COLLECTION, {
+        filter: { isActive: true },
+        sort: { order: 1, createdAt: 1 },
+      }),
     ]);
+    const project = projects.find((item) => item.slug === slug);
+    const others = projects.filter((item) => item.slug !== slug).slice(0, 3);
 
     if (!project) {
       return res.status(404).json({ message: 'Project not found' });
@@ -319,7 +340,7 @@ export async function listAdmin(_req, res) {
     await ensureSeeded();
     const [settingsDoc, projects] = await Promise.all([
       getOrCreateSettings(),
-      FeaturedProject.find().sort({ order: 1, createdAt: 1 }).lean(),
+      listRecords(PROJECT_COLLECTION, { sort: { order: 1, createdAt: 1 } }),
     ]);
     res.json({
       settings: mapSettings(settingsDoc),
@@ -340,8 +361,8 @@ export async function updateSettings(req, res) {
     keys.forEach((key) => {
       if (body[key] != null) doc[key] = str(body[key]);
     });
-    await doc.save();
-    res.json({ settings: mapSettings(doc) });
+    const saved = await saveRecord(SETTINGS_COLLECTION, 'main', doc);
+    res.json({ settings: mapSettings(saved) });
   } catch (err) {
     res.status(500).json({ message: err.message || 'Failed to save headings' });
   }
@@ -355,18 +376,21 @@ export async function createProject(req, res) {
       return res.status(400).json({ message: 'Project name is required' });
     }
 
-    const count = await FeaturedProject.countDocuments();
+    const count = await countRecords(PROJECT_COLLECTION);
     const payload = projectFromBody({ ...body, order: body.order ?? count });
     if (!payload.slug) {
       return res.status(400).json({ message: 'A URL slug is required' });
     }
 
-    const exists = await FeaturedProject.findOne({ slug: payload.slug });
+    const [exists] = await listRecords(PROJECT_COLLECTION, {
+      filter: { slug: payload.slug },
+      limit: 1,
+    });
     if (exists) {
       return res.status(400).json({ message: 'That slug is already in use' });
     }
 
-    const item = await FeaturedProject.create(payload);
+    const item = await insertRecord(PROJECT_COLLECTION, payload);
     res.status(201).json({ project: mapProject(item, { admin: true }) });
   } catch (err) {
     res.status(500).json({ message: err.message || 'Failed to create project' });
@@ -376,10 +400,10 @@ export async function createProject(req, res) {
 export async function updateProject(req, res) {
   if (!requireDb(res)) return;
   try {
-    const item = await FeaturedProject.findById(req.params.id);
+    const item = await getRecord(PROJECT_COLLECTION, req.params.id);
     if (!item) return res.status(404).json({ message: 'Project not found' });
 
-    const payload = projectFromBody(req.body || {}, item.toObject());
+    const payload = projectFromBody(req.body || {}, item);
     if (!payload.name) {
       return res.status(400).json({ message: 'Project name is required' });
     }
@@ -387,17 +411,17 @@ export async function updateProject(req, res) {
       return res.status(400).json({ message: 'A URL slug is required' });
     }
 
-    const clash = await FeaturedProject.findOne({
-      slug: payload.slug,
-      _id: { $ne: item._id },
+    const [clash] = await listRecords(PROJECT_COLLECTION, {
+      filter: { slug: payload.slug, _id: { $ne: item._id } },
+      limit: 1,
     });
     if (clash) {
       return res.status(400).json({ message: 'That slug is already in use' });
     }
 
     Object.assign(item, payload);
-    await item.save();
-    res.json({ project: mapProject(item, { admin: true }) });
+    const saved = await saveRecord(PROJECT_COLLECTION, item._id, item);
+    res.json({ project: mapProject(saved, { admin: true }) });
   } catch (err) {
     res.status(500).json({ message: err.message || 'Failed to update project' });
   }
@@ -406,21 +430,12 @@ export async function updateProject(req, res) {
 export async function deleteProject(req, res) {
   if (!requireDb(res)) return;
   try {
-    const deleted = await FeaturedProject.findByIdAndDelete(req.params.id);
+    const deleted = await deleteRecord(PROJECT_COLLECTION, req.params.id);
     if (!deleted) return res.status(404).json({ message: 'Project not found' });
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ message: err.message || 'Failed to delete project' });
   }
-}
-
-export const PROJECTS_IMAGES_DIR = path.resolve(
-  __dirname,
-  '../../user/src/assets/projects'
-);
-
-export function ensureProjectsImagesDir() {
-  fs.mkdirSync(PROJECTS_IMAGES_DIR, { recursive: true });
 }
 
 export async function uploadProjectImages(req, res) {
@@ -430,16 +445,28 @@ export async function uploadProjectImages(req, res) {
       return res.status(400).json({ message: 'Image file is required' });
     }
 
+    const client = getSupabaseClient();
+    const images = [];
+    try {
+      for (const file of files) {
+        const uploaded = await uploadPortfolioAsset(client, file, 'projects');
+        images.push({
+          url: uploaded.url,
+          fileName: uploaded.path,
+          originalName: file.originalname || path.basename(uploaded.path),
+        });
+      }
+    } catch (error) {
+      for (const image of images) {
+        await deletePortfolioAsset(client, image.fileName);
+      }
+      throw error;
+    }
+
     res.json({
-      images: files.map((file) => ({
-        url: `/assets/projects/${file.filename}`,
-        fileName: file.filename,
-        originalName: file.originalname || file.filename,
-      })),
+      images,
     });
   } catch (err) {
     res.status(500).json({ message: err.message || 'Failed to upload image' });
   }
 }
-
-ensureProjectsImagesDir();

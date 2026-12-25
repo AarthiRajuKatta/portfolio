@@ -1,5 +1,3 @@
-import mongoose from 'mongoose';
-
 export const CASE_STUDY_BEAT_KEYS = [
   'problem',
   'constraints',
@@ -29,35 +27,6 @@ export const CASE_STUDY_BEATS = [
   { key: 'solution', num: '06', label: 'Solution', prompt: 'How did you solve it?' },
   { key: 'results', num: '07', label: 'Results', prompt: 'Numbers.' },
 ];
-
-const caseStudyCardSchema = new mongoose.Schema(
-  {
-    beat: { type: String, enum: CASE_STUDY_BEAT_KEYS, required: true, default: 'problem' },
-    prompt: { type: String, default: '', trim: true },
-    body: { type: String, default: '', trim: true },
-    results: { type: [String], default: [] },
-    order: { type: Number, default: 0 },
-    isActive: { type: Boolean, default: true },
-  },
-  { timestamps: true }
-);
-
-const caseStudySettingsSchema = new mongoose.Schema(
-  {
-    key: { type: String, default: 'main', unique: true },
-    sectionLabel: { type: String, default: 'Case Studies', trim: true },
-    titleStrike: { type: String, default: 'Screenshots.', trim: true },
-    titleRest: { type: String, default: 'the engineering.', trim: true },
-    lede: { type: String, default: '', trim: true },
-  },
-  { timestamps: true }
-);
-
-if (mongoose.models.CaseStudyCard) delete mongoose.models.CaseStudyCard;
-if (mongoose.models.CaseStudySettings) delete mongoose.models.CaseStudySettings;
-
-export const CaseStudyCard = mongoose.model('CaseStudyCard', caseStudyCardSchema);
-export const CaseStudySettings = mongoose.model('CaseStudySettings', caseStudySettingsSchema);
 
 export const DEFAULT_CASE_SETTINGS = {
   sectionLabel: 'Case Studies',

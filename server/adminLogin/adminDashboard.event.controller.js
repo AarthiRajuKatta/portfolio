@@ -1,5 +1,7 @@
-import { Event } from './adminDashboard.event.model.js';
 import { isDbReady } from '../utils/db.js';
+import { deleteRecord, insertRecord, listRecords } from '../utils/portfolioStore.js';
+
+const COLLECTION = 'admin_dashboard_events';
 
 function requireDb(res) {
   if (!isDbReady()) {
@@ -12,9 +14,9 @@ function requireDb(res) {
 export async function listEvents(_req, res) {
   if (!requireDb(res)) return;
   try {
-    const events = await Event.find().sort({ date: 1, time: 1 }).lean();
+    const events = await listRecords(COLLECTION, { sort: { date: 1, time: 1 } });
     const mapped = events.map((e) => ({
-      id: e._id.toString(),
+      id: String(e._id),
       title: e.title,
       type: e.type,
       date: e.date,
@@ -34,7 +36,7 @@ export async function createEvent(req, res) {
       return res.status(400).json({ message: 'Title and date are required' });
     }
 
-    const event = await Event.create({
+    const event = await insertRecord(COLLECTION, {
       title: String(title).trim(),
       type: type || 'Reminder',
       date: String(date),
@@ -44,7 +46,7 @@ export async function createEvent(req, res) {
 
     res.status(201).json({
       event: {
-        id: event._id.toString(),
+        id: String(event._id),
         title: event.title,
         type: event.type,
         date: event.date,
@@ -59,7 +61,7 @@ export async function createEvent(req, res) {
 export async function deleteEvent(req, res) {
   if (!requireDb(res)) return;
   try {
-    const deleted = await Event.findByIdAndDelete(req.params.id);
+    const deleted = await deleteRecord(COLLECTION, req.params.id);
     if (!deleted) {
       return res.status(404).json({ message: 'Event not found' });
     }

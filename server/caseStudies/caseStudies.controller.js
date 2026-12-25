@@ -1,12 +1,23 @@
 import {
-  CaseStudyCard,
-  CaseStudySettings,
   CASE_STUDY_BEAT_KEYS,
   CASE_STUDY_BEATS,
   DEFAULT_CASE_SETTINGS,
   beatMeta,
-} from './caseStudies.model.js';
+} from './caseStudies.constants.js';
 import { isDbReady } from '../utils/db.js';
+import {
+  countRecords,
+  deleteRecord,
+  getRecord,
+  insertManyRecords,
+  insertRecord,
+  listRecords,
+  saveRecord,
+  upsertRecord,
+} from '../utils/portfolioStore.js';
+
+const CARD_COLLECTION = 'case_study_cards';
+const SETTINGS_COLLECTION = 'case_study_settings';
 
 const SEED_CARDS = [
   {
@@ -72,7 +83,7 @@ function mapSettings(doc) {
 function mapCard(doc) {
   const meta = beatMeta(doc.beat);
   return {
-    id: doc._id ? doc._id.toString() : '',
+    id: doc._id ? String(doc._id) : '',
     beat: meta.key,
     num: meta.num,
     label: meta.label,
@@ -85,17 +96,21 @@ function mapCard(doc) {
 }
 
 async function getOrCreateSettings() {
-  let doc = await CaseStudySettings.findOne({ key: 'main' });
+  let doc = await getRecord(SETTINGS_COLLECTION, 'main');
   if (!doc) {
-    doc = await CaseStudySettings.create({ key: 'main', ...DEFAULT_CASE_SETTINGS });
+    doc = await upsertRecord(SETTINGS_COLLECTION, 'main', {
+      key: 'main',
+      ...DEFAULT_CASE_SETTINGS,
+    });
   }
   return doc;
 }
 
 async function ensureSeeded() {
-  const count = await CaseStudyCard.countDocuments();
+  const count = await countRecords(CARD_COLLECTION);
   if (count > 0) return;
-  await CaseStudyCard.insertMany(
+  await insertManyRecords(
+    CARD_COLLECTION,
     SEED_CARDS.map((card, index) => {
       const meta = beatMeta(card.beat);
       return {
@@ -116,7 +131,10 @@ export async function listPublic(_req, res) {
     await ensureSeeded();
     const [settingsDoc, cards] = await Promise.all([
       getOrCreateSettings(),
-      CaseStudyCard.find({ isActive: true }).sort({ order: 1, createdAt: 1 }).lean(),
+      listRecords(CARD_COLLECTION, {
+        filter: { isActive: true },
+        sort: { order: 1, createdAt: 1 },
+      }),
     ]);
     res.json({
       settings: mapSettings(settingsDoc),
@@ -133,7 +151,7 @@ export async function listAdmin(_req, res) {
     await ensureSeeded();
     const [settingsDoc, cards] = await Promise.all([
       getOrCreateSettings(),
-      CaseStudyCard.find().sort({ order: 1, createdAt: 1 }).lean(),
+      listRecords(CARD_COLLECTION, { sort: { order: 1, createdAt: 1 } }),
     ]);
     res.json({
       settings: mapSettings(settingsDoc),
@@ -153,8 +171,8 @@ export async function updateSettings(req, res) {
     ['sectionLabel', 'titleStrike', 'titleRest', 'lede'].forEach((key) => {
       if (body[key] != null) doc[key] = str(body[key]);
     });
-    await doc.save();
-    res.json({ settings: mapSettings(doc) });
+    const saved = await saveRecord(SETTINGS_COLLECTION, 'main', doc);
+    res.json({ settings: mapSettings(saved) });
   } catch (err) {
     res.status(500).json({ message: err.message || 'Failed to save headings' });
   }
@@ -180,7 +198,7 @@ function payloadFromBody(body, fallback = {}) {
 export async function createCard(req, res) {
   if (!requireDb(res)) return;
   try {
-    const count = await CaseStudyCard.countDocuments();
+    const count = await countRecords(CARD_COLLECTION);
     const payload = payloadFromBody({ ...(req.body || {}), order: req.body?.order ?? count });
     if (payload.beat !== 'results' && !payload.body) {
       return res.status(400).json({ message: 'Card copy is required' });
@@ -188,7 +206,7 @@ export async function createCard(req, res) {
     if (payload.beat === 'results' && !payload.results.length) {
       return res.status(400).json({ message: 'Add at least one result' });
     }
-    const item = await CaseStudyCard.create(payload);
+    const item = await insertRecord(CARD_COLLECTION, payload);
     res.status(201).json({ card: mapCard(item) });
   } catch (err) {
     res.status(500).json({ message: err.message || 'Failed to create card' });
@@ -198,11 +216,11 @@ export async function createCard(req, res) {
 export async function updateCard(req, res) {
   if (!requireDb(res)) return;
   try {
-    const item = await CaseStudyCard.findById(req.params.id);
+    const item = await getRecord(CARD_COLLECTION, req.params.id);
     if (!item) return res.status(404).json({ message: 'Card not found' });
-    Object.assign(item, payloadFromBody(req.body || {}, item.toObject()));
-    await item.save();
-    res.json({ card: mapCard(item) });
+    Object.assign(item, payloadFromBody(req.body || {}, item));
+    const saved = await saveRecord(CARD_COLLECTION, item._id, item);
+    res.json({ card: mapCard(saved) });
   } catch (err) {
     res.status(500).json({ message: err.message || 'Failed to update card' });
   }
@@ -211,7 +229,7 @@ export async function updateCard(req, res) {
 export async function deleteCard(req, res) {
   if (!requireDb(res)) return;
   try {
-    const deleted = await CaseStudyCard.findByIdAndDelete(req.params.id);
+    const deleted = await deleteRecord(CARD_COLLECTION, req.params.id);
     if (!deleted) return res.status(404).json({ message: 'Card not found' });
     res.json({ ok: true });
   } catch (err) {
