@@ -1,14 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
-import profilePhoto from '../../../../assets/my_photo.png';
+import { useEffect, useState } from 'react';
 import {
   DEFAULT_JOURNEY_MILESTONES,
   fetchPublicJourneyMilestones,
 } from './journeyApi';
 import './journey.css';
-
-const TRAIL_LENGTH = 1000;
-const TRAIL_PATH =
-  'M150 655 C190 615 265 610 295 568 C325 526 263 505 300 467 C345 421 460 460 508 408 C554 359 451 342 495 301 C540 260 646 285 657 236 C668 190 582 178 555 130';
 
 function safeExternalLink(value) {
   try {
@@ -19,39 +14,8 @@ function safeExternalLink(value) {
   }
 }
 
-function getMilestoneRouteProgress(milestone, index, activeMilestones) {
-  if (activeMilestones.length <= 1) return 0;
-  const firstProgress = Number(activeMilestones[0].progress) || 0;
-  const lastProgress = Number(activeMilestones[activeMilestones.length - 1].progress) || 0;
-  if (lastProgress <= firstProgress) return index / (activeMilestones.length - 1);
-  return Math.max(
-    0,
-    Math.min(1, ((Number(milestone.progress) || 0) - firstProgress) / (lastProgress - firstProgress)),
-  );
-}
-
-function scrollToCheckpoint(track, progress, reducedMotion) {
-  if (!track) return;
-  const fraction = progress <= 0 ? 0 : Math.max(0, Math.min(1, progress + 0.005));
-  const distance = track.offsetHeight - window.innerHeight;
-  const top = window.scrollY + track.getBoundingClientRect().top + distance * fraction;
-  window.scrollTo({
-    top,
-    behavior: reducedMotion ? 'auto' : 'smooth',
-  });
-}
-
 function Journey() {
-  const trackRef = useRef(null);
-  const landscapeRef = useRef(null);
-  const trailRef = useRef(null);
-  const positionRef = useRef(null);
-  const farMountainRef = useRef(null);
-  const nearMountainRef = useRef(null);
   const [milestones, setMilestones] = useState(DEFAULT_JOURNEY_MILESTONES);
-  const [checkpointPoints, setCheckpointPoints] = useState([]);
-  const [activeIndex, setActiveIndex] = useState(-1);
-  const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -63,180 +27,7 @@ function Journey() {
     };
   }, []);
 
-  useEffect(() => {
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const apply = () => setReducedMotion(media.matches);
-    apply();
-    media.addEventListener('change', apply);
-    return () => media.removeEventListener('change', apply);
-  }, []);
-
-  useEffect(() => {
-    const trail = trailRef.current;
-    if (!trail) return;
-
-    const routeLength = trail.getTotalLength();
-    const activeMilestones = milestones.filter((milestone) => milestone.isActive !== false);
-    const points = activeMilestones.map((milestone, index) => {
-      const position = getMilestoneRouteProgress(milestone, index, activeMilestones);
-      const point = trail.getPointAtLength(routeLength * position);
-      return { milestone, x: point.x, y: point.y };
-    });
-    setCheckpointPoints(points);
-  }, [milestones]);
-
-  useEffect(() => {
-    const track = trackRef.current;
-    const landscape = landscapeRef.current;
-    const trail = trailRef.current;
-    const positionMarker = positionRef.current;
-    if (!track || !landscape || !trail || !positionMarker) return undefined;
-
-    const routeLength = trail.getTotalLength();
-    const activeMilestones = milestones.filter((milestone) => milestone.isActive !== false);
-    let frame = 0;
-
-    const update = () => {
-      frame = 0;
-      const distance = track.offsetHeight - window.innerHeight;
-      const rect = track.getBoundingClientRect();
-      const scrollProgress = reducedMotion || distance <= 0
-        ? 1
-        : Math.max(0, Math.min(1, -rect.top / distance));
-      const progress = scrollProgress >= 0.999 ? 1 : scrollProgress;
-      trail.style.strokeDasharray = `${TRAIL_LENGTH}`;
-      trail.style.strokeDashoffset = `${TRAIL_LENGTH * (1 - progress)}`;
-
-      const point = trail.getPointAtLength(routeLength * progress);
-      positionMarker.setAttribute('transform', `translate(${point.x} ${point.y})`);
-
-      if (window.innerWidth <= 760) {
-        const scene = landscape.getBoundingClientRect();
-        const viewWidth = 700 * (scene.width / scene.height);
-        const viewX = Math.max(0, Math.min(1000 - viewWidth, point.x - viewWidth / 2));
-        landscape.setAttribute('viewBox', `${viewX} 0 ${viewWidth} 700`);
-      } else {
-        landscape.setAttribute('viewBox', '0 0 1000 700');
-      }
-
-      if (farMountainRef.current) {
-        farMountainRef.current.style.transform = `translateY(${progress * 12}px)`;
-      }
-      if (nearMountainRef.current) {
-        nearMountainRef.current.style.transform = `translateY(${progress * -10}px)`;
-      }
-
-      const nextIndex = activeMilestones.reduce(
-        (lastReached, milestone, index) =>
-          (progress >= getMilestoneRouteProgress(milestone, index, activeMilestones)
-            ? index
-            : lastReached),
-        -1,
-      );
-      setActiveIndex((current) => (current === nextIndex ? current : nextIndex));
-    };
-
-    const scheduleUpdate = () => {
-      if (!frame) frame = window.requestAnimationFrame(update);
-    };
-
-    update();
-    window.addEventListener('scroll', scheduleUpdate, { passive: true });
-    window.addEventListener('resize', scheduleUpdate);
-    document.addEventListener('scroll', scheduleUpdate, { passive: true, capture: true });
-
-    return () => {
-      window.removeEventListener('scroll', scheduleUpdate);
-      window.removeEventListener('resize', scheduleUpdate);
-      document.removeEventListener('scroll', scheduleUpdate, { capture: true });
-      if (frame) window.cancelAnimationFrame(frame);
-    };
-  }, [milestones, reducedMotion]);
-
-  useEffect(() => {
-    const track = trackRef.current;
-    const activeMilestones = milestones.filter((milestone) => milestone.isActive !== false);
-    if (!track || reducedMotion || !activeMilestones.length) return undefined;
-
-    let locked = false;
-    let unlockTimeout;
-    const handleWheel = (event) => {
-      if (!event.deltaY) return;
-      const rect = track.getBoundingClientRect();
-      if (rect.top >= window.innerHeight || rect.bottom <= 0) return;
-      if (locked) {
-        event.preventDefault();
-        return;
-      }
-
-      const distance = track.offsetHeight - window.innerHeight;
-      if (distance <= 0) return;
-      const scrollProgress = Math.max(0, Math.min(1, -rect.top / distance));
-      const progress = scrollProgress >= 0.999 ? 1 : scrollProgress;
-      const currentIndex = activeMilestones.reduce(
-        (lastReached, milestone, index) =>
-          (progress >= getMilestoneRouteProgress(milestone, index, activeMilestones)
-            ? index
-            : lastReached),
-        -1,
-      );
-
-      let targetIndex;
-      if (event.deltaY > 0) {
-        targetIndex = rect.top > 1 ? 0 : currentIndex + 1;
-      } else if (
-        currentIndex >= 0 &&
-        progress -
-          getMilestoneRouteProgress(
-            activeMilestones[currentIndex],
-            currentIndex,
-            activeMilestones,
-          ) >
-          0.006
-      ) {
-        targetIndex = currentIndex;
-      } else {
-        targetIndex = currentIndex - 1;
-      }
-
-      const target = activeMilestones[targetIndex];
-      if (!target) return;
-
-      event.preventDefault();
-      locked = true;
-      scrollToCheckpoint(
-        track,
-        getMilestoneRouteProgress(target, targetIndex, activeMilestones),
-        reducedMotion,
-      );
-      unlockTimeout = window.setTimeout(() => {
-        locked = false;
-      }, 750);
-    };
-
-    window.addEventListener('wheel', handleWheel, { passive: false });
-    return () => {
-      window.removeEventListener('wheel', handleWheel);
-      window.clearTimeout(unlockTimeout);
-    };
-  }, [milestones, reducedMotion]);
-
   const activeMilestones = milestones.filter((milestone) => milestone.isActive !== false);
-  const activeMilestone = activeMilestones[activeIndex];
-  const activeMilestoneLink = activeMilestone
-    ? safeExternalLink(activeMilestone.link)
-    : '';
-  const summitReached =
-    activeMilestones.length > 0 && activeIndex === activeMilestones.length - 1;
-
-  function focusCheckpoint(milestone) {
-    const index = activeMilestones.findIndex((item) => item.id === milestone.id);
-    scrollToCheckpoint(
-      trackRef.current,
-      getMilestoneRouteProgress(milestone, index, activeMilestones),
-      reducedMotion,
-    );
-  }
 
   return (
     <section
@@ -244,16 +35,14 @@ function Journey() {
       id="journey"
       aria-labelledby="journey-title"
     >
-      <div className="journey__track" ref={trackRef}>
-        <div className="journey__scene">
-          <svg
-            className="journey__landscape"
-            ref={landscapeRef}
-            viewBox="0 0 1000 700"
-            preserveAspectRatio="xMidYMid slice"
-            role="group"
-            aria-label="Interactive engineering journey map."
-          >
+      <div className="journey__scene">
+        <svg
+          className="journey__landscape"
+          viewBox="0 0 1000 700"
+          preserveAspectRatio="xMidYMid slice"
+          aria-hidden="true"
+          focusable="false"
+        >
             <defs>
               <linearGradient id="journey-sky" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0" stopColor="#111b1d" />
@@ -269,10 +58,6 @@ function Journey() {
                 <stop offset="0.36" stopColor="#7e8068" />
                 <stop offset="1" stopColor="#263a34" />
               </linearGradient>
-              <linearGradient id="journey-trail" x1="0" y1="1" x2="0.9" y2="0">
-                <stop offset="0" stopColor="#e6c96b" />
-                <stop offset="1" stopColor="#fff0b2" />
-              </linearGradient>
               <radialGradient id="journey-sunlight">
                 <stop offset="0" stopColor="#f2d98e" stopOpacity="0.62" />
                 <stop offset="1" stopColor="#f2d98e" stopOpacity="0" />
@@ -285,9 +70,6 @@ function Journey() {
               <filter id="journey-fog-blur" x="-10%" y="-30%" width="120%" height="160%">
                 <feGaussianBlur stdDeviation="12" />
               </filter>
-              <clipPath id="journey-profile-clip">
-                <circle r="13" />
-              </clipPath>
             </defs>
 
             <path fill="url(#journey-sky)" d="M0 0h1000v700H0z" />
@@ -299,12 +81,12 @@ function Journey() {
               <path d="M120 335c44-23 74-13 105-3 20-25 62-25 84 2 31-6 60 3 76 21H120Z" />
             </g>
 
-            <g ref={farMountainRef} className="journey__parallax journey__mountain--far">
+            <g className="journey__mountain--far">
               <path d="M0 414 103 336l68 41 116-126 83 84 101-111 94 103 87-83 134 116 85-49 129 91v298H0Z" />
               <path className="journey__snow" d="m287 251 28 17 55 67-47-27-27 13-34-21Zm184-27 25 11 56 68-46-26-29 13-32-23Zm215 36 22 10 61 53-48-18-25 13-35-25Z" />
             </g>
 
-            <g ref={nearMountainRef} className="journey__parallax journey__mountain--mid">
+            <g className="journey__mountain--mid">
               <path d="m0 505 120-103 74 44 92-91 103 81 96-116 99 92 89-69 116 91 101-37 110 93v210H0Z" />
             </g>
 
@@ -338,74 +120,7 @@ function Journey() {
               <circle cx="615" cy="395" r="2" />
             </g>
 
-            <path d={TRAIL_PATH} className="journey__trail-bed" />
-            <path d={TRAIL_PATH} className="journey__trail-base" />
-            <path
-              d={TRAIL_PATH}
-              ref={trailRef}
-              pathLength={TRAIL_LENGTH}
-              className="journey__trail-lit"
-            />
-
-            {checkpointPoints.map(({ milestone, x, y }, index) => {
-              const reached = index <= activeIndex;
-              const link = safeExternalLink(milestone.link);
-              return (
-                <a
-                key={milestone.id}
-                className={`journey__checkpoint-link${link ? ' has-link' : ' needs-link'}`}
-                href={link || '#journey'}
-                target={link ? '_blank' : undefined}
-                rel={link ? 'noopener noreferrer' : undefined}
-                role={link ? undefined : 'button'}
-                aria-label={
-                  link
-                    ? `Open ${milestone.company}${milestone.location ? ` in ${milestone.location}` : ''} in a new tab`
-                    : `Show ${milestone.company} on the trail. Add a link in admin to open a destination.`
-                }
-                onClick={
-                  link
-                    ? undefined
-                    : (event) => {
-                        event.preventDefault();
-                        focusCheckpoint(milestone);
-                      }
-                }
-                >
-                <g
-                  className={`journey__checkpoint${reached ? ' is-reached' : ''}`}
-                  transform={`translate(${x} ${y})`}
-                >
-                  <title>{`${milestone.company}${milestone.location ? ` — ${milestone.location}` : ''}`}</title>
-                  <circle className="journey__checkpoint-hit-area" r="18" />
-                  <circle className="journey__checkpoint-pulse" r="19" />
-                  <circle className="journey__checkpoint-ring" r="8" />
-                  <circle className="journey__checkpoint-core" r="3" />
-                </g>
-                </a>
-              );
-            })}
-
-            <g ref={positionRef} className="journey__position-marker" aria-hidden="true">
-              <circle className="journey__position-pulse" r="23" />
-              <circle className="journey__position-photo-border" r="15" />
-              <image
-                href={profilePhoto}
-                x="-13"
-                y="-13"
-                width="26"
-                height="26"
-                preserveAspectRatio="xMidYMid slice"
-                clipPath="url(#journey-profile-clip)"
-              />
-              <circle className="journey__position-photo-outline" r="14" />
-            </g>
-
-            <g className="journey__summit-flag" transform="translate(555 130)" aria-hidden="true">
-              <path d="M0 0v-44" />
-              <path className="journey__flag" d="M1-43h38l-8 10 8 10H1Z" />
-            </g>
-          </svg>
+        </svg>
 
           <div className="journey__vignette" aria-hidden="true" />
           <div className="journey__header">
@@ -414,64 +129,44 @@ function Journey() {
             <p>A career shaped by curiosity, craft, and the people along the way.</p>
           </div>
 
-          <div
-            className={`journey__card${activeMilestone ? ' has-milestone' : ''}`}
-            key={activeMilestone ? activeMilestone.company : 'beginning'}
-            aria-live="polite"
-            aria-atomic="true"
-          >
-            {activeMilestone ? (
-              <>
-                <span className="journey__card-index">
-                  {String(activeIndex + 1).padStart(2, '0')} <span>/ {String(activeMilestones.length).padStart(2, '0')}</span>
-                </span>
-                <span className="journey__chapter">{activeMilestone.chapter}</span>
-                <h3>
-                  {activeMilestoneLink ? (
-                    <a
-                      className="journey__company-name"
-                      href={activeMilestoneLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      title={`Open ${activeMilestone.company} website in a new tab`}
-                    >
-                      {activeMilestone.company} <span aria-hidden="true">↗</span>
-                    </a>
-                  ) : activeMilestone.company}
-                </h3>
-                <p className="journey__role">{activeMilestone.role}</p>
-                {activeMilestone.location ? (
-                  <p className="journey__location">{activeMilestone.location}</p>
-                ) : null}
-                <p className="journey__detail">{activeMilestone.detail}</p>
-              </>
-            ) : (
-              <>
-                <span className="journey__chapter">The beginning</span>
-                <h3>Every summit starts somewhere.</h3>
-                <p className="journey__detail">Scroll to follow the trail through the moments that shaped my engineering journey.</p>
-              </>
-            )}
-          </div>
-
-          <p className={`journey__summit${summitReached ? ' is-visible' : ''}`}>
-            <span aria-hidden="true">✳</span> The Journey Continues...
-          </p>
-
-          <div className="journey__scroll-hint" aria-hidden="true">
-            <span />
-            Keep exploring
-          </div>
-          <ol className="journey__accessible-list">
-            {milestones.map((milestone) => (
-              <li key={milestone.company}>
-                {milestone.company} — {milestone.role}
-                {milestone.location ? `, ${milestone.location}` : ''}. {milestone.detail}
-              </li>
-            ))}
+          <ol className="journey__cards" aria-label="Career milestones">
+            {activeMilestones.map((milestone, index) => {
+              const link = safeExternalLink(milestone.link);
+              return (
+                <li className="journey__item" key={milestone.id || milestone.company}>
+                  <article className="journey__card">
+                    <div className="journey__card-top">
+                      <span className="journey__chapter">
+                        {milestone.chapter || 'Career milestone'}
+                      </span>
+                      <span className="journey__card-index">
+                        {String(index + 1).padStart(2, '0')}
+                        <span> / {String(activeMilestones.length).padStart(2, '0')}</span>
+                      </span>
+                    </div>
+                    <h3>
+                      {link ? (
+                        <a
+                          className="journey__company-name"
+                          href={link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title={`Open ${milestone.company} website in a new tab`}
+                        >
+                          {milestone.company} <span aria-hidden="true">↗</span>
+                        </a>
+                      ) : milestone.company}
+                    </h3>
+                    {milestone.role ? <p className="journey__role">{milestone.role}</p> : null}
+                    {milestone.detail ? (
+                      <p className="journey__detail">{milestone.detail}</p>
+                    ) : null}
+                  </article>
+                </li>
+              );
+            })}
           </ol>
         </div>
-      </div>
     </section>
   );
 }

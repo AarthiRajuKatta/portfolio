@@ -72,12 +72,20 @@ function SocialDock() {
   useEffect(() => {
     let active = true;
     fetch(`${API_BASE}/api/social-media`)
-      .then((r) => r.json())
-      .then((data) => {
-        if (active) setItems(data.items || []);
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`Social profile request failed (${response.status}).`);
+        }
+        return response.json();
       })
-      .catch(() => {
-        if (active) setItems([]);
+      .then((data) => {
+        if (!Array.isArray(data.items)) {
+          throw new Error('Social profile response did not contain an items list.');
+        }
+        if (active) setItems(data.items.filter((item) => item.isActive !== false));
+      })
+      .catch((error) => {
+        if (active) console.error('Failed to load social media links.', error);
       });
     return () => {
       active = false;

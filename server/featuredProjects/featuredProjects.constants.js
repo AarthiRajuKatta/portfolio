@@ -1,5 +1,15 @@
 export const PROJECT_ICON_OPTIONS = ['building', 'pulse', 'cart', 'map', 'ledger'];
 
+export const DEFAULT_PROJECT_SECTIONS = {
+  technologies: true,
+  story: true,
+  hood: true,
+  hard: true,
+  perform: true,
+  back: true,
+  gallery: true,
+};
+
 export const DEFAULT_SETTINGS = {
   sectionIndex: '03',
   sectionLabel: 'Featured Projects',

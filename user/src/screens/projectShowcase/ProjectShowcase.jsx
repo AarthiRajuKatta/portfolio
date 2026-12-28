@@ -8,13 +8,11 @@ import {
 import './projectShowcase.css';
 
 function buildGallery(project) {
-  const base = [project.image, ...(project.gallery || [])].filter(Boolean);
-  const pool = base.length ? base : [project.image];
-  const images = [...pool];
-  while (images.length < 8) {
-    images.push(pool[images.length % pool.length]);
-  }
-  return images;
+  return [...new Set([project.image, ...(project.gallery || [])].filter(Boolean))];
+}
+
+function hasText(value) {
+  return String(value || '').trim().length > 0;
 }
 
 function TechIcon({ name }) {
@@ -136,20 +134,12 @@ function SectionHead({ title }) {
 }
 
 function CtaLink({ href, children }) {
-  if (href) {
-    return (
-      <a className="ps-cta__btn" href={href} target="_blank" rel="noreferrer">
-        {children}
-        <span aria-hidden="true"> →</span>
-      </a>
-    );
-  }
-
+  if (!hasText(href)) return null;
   return (
-    <span className="ps-cta__btn is-disabled" title="Coming soon">
+    <a className="ps-cta__btn" href={href} target="_blank" rel="noreferrer">
       {children}
       <span aria-hidden="true"> →</span>
-    </span>
+    </a>
   );
 }
 
@@ -248,10 +238,50 @@ function ProjectShowcase() {
     { key: 'status', label: settings.factStatus },
   ];
 
-  const thumbImages = gallery.slice(0, 3);
-  const moreCount = Math.max(gallery.length - 3, 8);
+  const thumbImages = gallery.slice(1, 4);
+  const moreCount = Math.max(gallery.length - 4, 0);
   const focusedSrc = gallery[focusIndex] || gallery[0];
-  const technologies = project.technologies || [];
+  const technologies = (project.technologies || []).filter(hasText);
+  const storyFacts = factOrder.filter(({ key }) => hasText(project.facts?.[key]));
+  const storyPath = (project.path || []).filter((item) =>
+    hasText(item.label) || hasText(item.body)
+  );
+  const hasStory = [
+    project.tagline,
+    project.overview,
+    project.constraints,
+    ...Object.values(project.facts || {}),
+  ].some(hasText) || storyPath.length > 0;
+  const flowNodes = (project.flow || []).filter((node) =>
+    hasText(node.label) || hasText(node.tech)
+  );
+  const decisions = (project.decisions || []).filter((item) =>
+    [item.title, item.why, item.decision, item.tradeoff].some(hasText)
+  );
+  const hasHood = flowNodes.length > 0 || decisions.length > 0;
+  const journey = (project.journey || []).filter((step) =>
+    hasText(step.title) || hasText(step.body)
+  );
+  const challenges = (project.challenges || []).filter((item) =>
+    hasText(item.challenge) || hasText(item.solution)
+  );
+  const hasHardParts = journey.length > 0 || challenges.length > 0;
+  const metrics = (project.metrics || []).filter((item) =>
+    [item.before, item.after, item.value, item.label].some(hasText)
+  );
+  const quality = (project.quality || []).filter((group) =>
+    hasText(group.title) || (group.items || []).some(hasText)
+  );
+  const impact = (project.impact || []).filter((item) =>
+    hasText(item.value) || hasText(item.label)
+  );
+  const hasPerformance = metrics.length > 0 || quality.length > 0 || impact.length > 0;
+  const learned = (project.learned || []).filter(hasText);
+  const liveUrl = hasText(project.links?.live) ? project.links.live : '';
+  const githubUrl = hasText(project.links?.github) ? project.links.github : '';
+  const hasLinks = Boolean(liveUrl || githubUrl);
+  const hasLookingBack = learned.length > 0 || hasLinks;
+  const sectionEnabled = (key) => project.sections?.[key] !== false;
 
   const goCarousel = (direction) => {
     setCarouselIndex((prev) => {
@@ -270,286 +300,314 @@ function ProjectShowcase() {
     <main className="ps">
       <section className="ps__hero">
         <div className="ps__hero-copy">
-          <p className="ps__category">{project.category}</p>
+          {hasText(project.category) ? <p className="ps__category">{project.category}</p> : null}
           <h1 className="ps__title">{project.name}</h1>
-          <p className="ps__summary">{project.summary}</p>
+          {hasText(project.summary) ? <p className="ps__summary">{project.summary}</p> : null}
         </div>
 
-        <div className="ps__mosaic" aria-label={`${project.name} gallery`}>
-          <div className="ps__mosaic-main">
-            <img src={focusedSrc} alt={project.name} />
-          </div>
-          <div className="ps__mosaic-grid">
-            {thumbImages.map((src, index) => (
-              <button
-                key={`${project.id}-tile-${index}`}
-                type="button"
-                className={`ps__mosaic-tile${focusIndex === index ? ' is-active' : ''}`}
-                onClick={() => setFocusIndex(index)}
-                aria-label={`Show image ${index + 1}`}
-              >
-                <img src={src} alt="" />
-              </button>
-            ))}
-            <button
-              type="button"
-              className="ps__mosaic-tile ps__mosaic-tile--more"
-              onClick={scrollToGallery}
-              aria-label="Open full gallery"
-            >
-              <img src={gallery[4] || gallery[0]} alt="" />
-              <span className="ps__mosaic-count">+{moreCount}</span>
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <section className="ps__tech-curve" aria-label={settings.technologiesUsed}>
-        <p className="ps__tech-curve-label">{settings.technologiesUsed}</p>
-        <div className="ps__tech-curve-stage">
-          {technologies.map((tech, index) => {
-            const offset = index - techFocus;
-            return (
-              <button
-                key={`${project.id}-tech-${tech}`}
-                type="button"
-                className={`ps__tech-card${offset === 0 ? ' is-active' : ''}`}
-                style={{ '--t-offset': offset }}
-                onClick={() => setTechFocus(index)}
-                aria-label={tech}
-                title={tech}
-              >
-                <span className="ps__tech-card-icon">
-                  <TechIcon name={tech} />
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="ps__section" id="the-story">
-        <SectionHead title={settings.theStory} />
-
-        <div className="ps-story">
-          <div className="ps-story__split">
-            <div className="ps-story__copy">
-              <p className="ps-story__name">{project.name}</p>
-              <p className="ps-story__tagline">{project.tagline}</p>
-              <p className="ps-story__overview">{project.overview}</p>
-              <p className="ps-story__role">{project.facts?.role}</p>
-              {project.constraints ? (
-                <p className="ps-story__constraints">{project.constraints}</p>
-              ) : null}
+        {gallery.length ? (
+          <div className={`ps__mosaic${thumbImages.length ? '' : ' ps__mosaic--single'}`} aria-label={`${project.name} gallery`}>
+            <div className="ps__mosaic-main" style={{ '--image-url': `url("${focusedSrc}")` }}>
+              <img src={focusedSrc} alt={project.name} />
             </div>
-
-            <dl className="ps-story__facts">
-              {factOrder.map((item) => (
-                <div key={item.key}>
-                  <dt>{item.label}</dt>
-                  <dd>{project.facts?.[item.key]}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-
-          <ol className="ps-story__path">
-            {(project.path || []).map((item, index) => (
-              <li key={item.label}>
-                {index > 0 ? (
-                  <span className="ps-story__arrow" aria-hidden="true">
-                    →
-                  </span>
+            {thumbImages.length ? (
+              <div className={`ps__mosaic-grid ps__mosaic-grid--${thumbImages.length}${moreCount ? ' has-more' : ''}`}>
+                {thumbImages.map((src, index) => (
+                  <button
+                    key={`${project.id}-tile-${index}`}
+                    type="button"
+                    className={`ps__mosaic-tile${focusIndex === index + 1 ? ' is-active' : ''}`}
+                    style={{ '--image-url': `url("${src}")` }}
+                    onClick={() => setFocusIndex(index + 1)}
+                    aria-label={`Show image ${index + 2}`}
+                  >
+                    <img src={src} alt="" />
+                  </button>
+                ))}
+                {moreCount ? (
+                  <button
+                    type="button"
+                    className="ps__mosaic-tile ps__mosaic-tile--more"
+                    style={{ '--image-url': `url("${gallery[4]}")` }}
+                    onClick={scrollToGallery}
+                    aria-label="Open full gallery"
+                  >
+                    <img src={gallery[4]} alt="" />
+                    <span className="ps__mosaic-count">+{moreCount}</span>
+                  </button>
                 ) : null}
-                <div>
-                  <h3>{item.label}</h3>
-                  <p>{item.body}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      <section className="ps__section ps-hood" id="under-the-hood">
-        <SectionHead title={settings.underTheHood} />
-
-        <div className="ps-hood__map">
-          <div className="ps-hood__rail" aria-hidden="true" />
-          <ol aria-label="Architecture">
-            {(project.flow || []).map((node, index) => (
-              <li key={`${node.label}-${node.tech}`}>
-                <button
-                  type="button"
-                  className={flowFocus === index ? 'is-active' : ''}
-                  onClick={() => {
-                    setFlowFocus(index);
-                    if (project.decisions?.[index]) setOpenDecision(index);
-                  }}
-                >
-                  <span className="ps-hood__orb">{node.tech}</span>
-                  <em>{node.label}</em>
-                </button>
-              </li>
-            ))}
-          </ol>
-        </div>
-
-        <div className="ps-hood__pills" role="tablist" aria-label="Engineering decisions">
-          {(project.decisions || []).map((item, index) => (
-            <button
-              key={item.title}
-              type="button"
-              role="tab"
-              aria-selected={openDecision === index}
-              className={openDecision === index ? 'is-active' : ''}
-              onClick={() => setOpenDecision(index)}
-            >
-              {item.title}
-            </button>
-          ))}
-        </div>
-
-        {project.decisions?.[openDecision] ? (
-          <div className="ps-hood__story">
-            <div>
-              <span>{settings.whyLabel}</span>
-              <p>{project.decisions[openDecision].why}</p>
-            </div>
-            <div>
-              <span>{settings.decisionLabel}</span>
-              <p>{project.decisions[openDecision].decision}</p>
-            </div>
-            <div>
-              <span>{settings.tradeoffLabel}</span>
-              <p>{project.decisions[openDecision].tradeoff}</p>
-            </div>
+              </div>
+            ) : null}
           </div>
         ) : null}
       </section>
 
-      <section className="ps__section" id="the-hard-parts">
-        <SectionHead title={settings.theHardParts} />
-
-        <div className="ps-journey">
-          <ol className="ps-journey__steps">
-            {(project.journey || []).map((step, index) => (
-              <li key={step.title}>
+      {sectionEnabled('technologies') && technologies.length ? (
+        <section className="ps__tech-curve" aria-label={settings.technologiesUsed}>
+          <p className="ps__tech-curve-label">{settings.technologiesUsed}</p>
+          <div className="ps__tech-curve-stage">
+            {technologies.map((tech, index) => {
+              const offset = index - techFocus;
+              return (
                 <button
+                  key={`${project.id}-tech-${tech}`}
                   type="button"
-                  className={openStep === index ? 'is-active' : ''}
-                  onClick={() => setOpenStep(index)}
-                  aria-expanded={openStep === index}
+                  className={`ps__tech-card${offset === 0 ? ' is-active' : ''}`}
+                  style={{ '--t-offset': offset }}
+                  onClick={() => setTechFocus(index)}
+                  aria-label={tech}
+                  title={tech}
                 >
-                  <span>{step.title}</span>
-                </button>
-              </li>
-            ))}
-          </ol>
-          {project.journey?.[openStep] ? (
-            <p className="ps-journey__body">{project.journey[openStep].body}</p>
-          ) : null}
-        </div>
-
-        <div className="ps-challenges">
-          <h3>{settings.challengesTitle}</h3>
-          <ul>
-            {(project.challenges || []).map((item) => (
-              <li key={item.challenge}>
-                <p className="ps-challenges__q">{item.challenge}</p>
-                <span aria-hidden="true">↓</span>
-                <p className="ps-challenges__a">{item.solution}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      <section className="ps__section ps__section--band" id="built-to-perform">
-        <SectionHead title={settings.builtToPerform} />
-
-        <div className="ps-metrics">
-          {(project.metrics || []).map((item) => (
-            <article key={item.label}>
-              {item.before && item.after ? (
-                <p className="ps-metrics__swap">
-                  <span className="ps-metrics__before">{item.before}</span>
-                  <span className="ps-metrics__arrow" aria-hidden="true">
-                    →
+                  <span className="ps__tech-card-icon">
+                    <TechIcon name={tech} />
                   </span>
-                  <strong>{item.after}</strong>
-                </p>
-              ) : (
-                <p className="ps-metrics__value">{item.value}</p>
-              )}
-              <h3>{item.label}</h3>
-            </article>
-          ))}
-        </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
 
-        <div className="ps-quality">
-          {(project.quality || []).map((group) => (
-            <article key={group.title}>
-              <h3>{group.title}</h3>
-              <ul>
-                {group.items.map((entry) => (
-                  <li key={entry}>{entry}</li>
+      {sectionEnabled('story') && hasStory ? (
+      <section className="ps__section" id="the-story">
+        <SectionHead title={settings.theStory} />
+
+        <div className="ps-story">
+          <div className={`ps-story__split${storyFacts.length ? '' : ' ps-story__split--single'}`}>
+            <div className="ps-story__copy">
+              {hasText(project.name) ? <p className="ps-story__name">{project.name}</p> : null}
+              {hasText(project.tagline) ? <p className="ps-story__tagline">{project.tagline}</p> : null}
+              {hasText(project.facts?.role) ? <p className="ps-story__role">{project.facts.role}</p> : null}
+              {hasText(project.constraints) ? (
+                <p className="ps-story__constraints">{project.constraints}</p>
+              ) : null}
+            </div>
+
+            {storyFacts.length ? (
+              <dl className="ps-story__facts">
+                {storyFacts.map((item) => (
+                  <div key={item.key}>
+                    <dt>{item.label}</dt>
+                    <dd>{project.facts[item.key]}</dd>
+                  </div>
                 ))}
-              </ul>
-            </article>
-          ))}
-        </div>
-
-        <ul className="ps-impact">
-          {(project.impact || []).map((stat) => (
-            <li key={stat.label}>
-              <strong>{stat.value}</strong>
-              <span>{stat.label}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="ps__section" id="looking-back">
-        <SectionHead title={settings.lookingBack} />
-
-        <div className="ps-back">
-          <div className="ps-back__block">
-            <h3>{settings.learnedTitle}</h3>
-            <ul className="ps-back__learned">
-              {(project.learned || []).map((item) => (
-                <li key={item}>
-                  <p>{item}</p>
-                </li>
-              ))}
-            </ul>
+              </dl>
+            ) : null}
+            {hasText(project.overview) ? (
+              <p className="ps-story__overview">{project.overview}</p>
+            ) : null}
           </div>
 
-          <div className="ps-back__block">
-            <h3>{settings.nextTitle}</h3>
-            <div className="ps-back__path">
-              <div className="ps-back__rail" aria-hidden="true" />
-              <ol>
-                {(project.next || []).map((item, index) => (
-                  <li key={item} className={index === 0 ? 'is-now' : undefined}>
-                    <span className="ps-back__dot" aria-hidden="true" />
-                    <strong>{item}</strong>
+          {storyPath.length ? (
+            <ol className="ps-story__path">
+              {storyPath.map((item, index) => (
+                <li key={`${item.label}-${index}`}>
+                  {index > 0 ? (
+                    <span className="ps-story__arrow" aria-hidden="true">→</span>
+                  ) : null}
+                  <div>
+                    {hasText(item.label) ? <h3>{item.label}</h3> : null}
+                    {hasText(item.body) ? <p>{item.body}</p> : null}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          ) : null}
+        </div>
+      </section>
+      ) : null}
+
+      {sectionEnabled('hood') && hasHood ? (
+      <section className="ps__section ps-hood" id="under-the-hood">
+        <SectionHead title={settings.underTheHood} />
+
+        {flowNodes.length ? (
+          <div className="ps-hood__map">
+            <div className="ps-hood__map-track">
+              <div className="ps-hood__rail" aria-hidden="true" />
+              <ol aria-label="Architecture">
+                {flowNodes.map((node, index) => (
+                  <li key={`${node.label}-${node.tech}-${index}`}>
+                    <button
+                      type="button"
+                      className={flowFocus === index ? 'is-active' : ''}
+                      aria-pressed={flowFocus === index}
+                      onClick={() => {
+                        setFlowFocus(index);
+                        if (decisions[index]) setOpenDecision(index);
+                      }}
+                    >
+                      <span className="ps-hood__index" aria-hidden="true">
+                        STAGE {String(index + 1).padStart(2, '0')}
+                      </span>
+                      {hasText(node.tech) ? <span className="ps-hood__orb">{node.tech}</span> : null}
+                      {hasText(node.label) ? <em>{node.label}</em> : null}
+                    </button>
                   </li>
                 ))}
               </ol>
             </div>
           </div>
+        ) : null}
 
-          <div className="ps-cta">
-            <p>{settings.ctaPrompt}</p>
-            <div className="ps-cta__row">
-              <CtaLink href={project.links?.live}>{settings.liveLabel}</CtaLink>
-              <CtaLink href={project.links?.github}>{settings.githubLabel}</CtaLink>
+        {decisions.length ? (
+          <>
+            <div className="ps-hood__pills" role="tablist" aria-label="Engineering decisions">
+              {decisions.map((item, index) => (
+                <button
+                  key={`${item.title}-${index}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={openDecision === index}
+                  className={openDecision === index ? 'is-active' : ''}
+                  onClick={() => setOpenDecision(index)}
+                >
+                  {item.title || `Decision ${index + 1}`}
+                </button>
+              ))}
             </div>
+
+            {decisions[openDecision] ? (
+              <div className="ps-hood__story">
+                {hasText(decisions[openDecision].why) ? (
+                  <div><span>{settings.whyLabel}</span><p>{decisions[openDecision].why}</p></div>
+                ) : null}
+                {hasText(decisions[openDecision].decision) ? (
+                  <div><span>{settings.decisionLabel}</span><p>{decisions[openDecision].decision}</p></div>
+                ) : null}
+                {hasText(decisions[openDecision].tradeoff) ? (
+                  <div><span>{settings.tradeoffLabel}</span><p>{decisions[openDecision].tradeoff}</p></div>
+                ) : null}
+              </div>
+            ) : null}
+          </>
+        ) : null}
+      </section>
+      ) : null}
+
+      {sectionEnabled('hard') && hasHardParts ? (
+      <section className="ps__section" id="the-hard-parts">
+        <SectionHead title={settings.theHardParts} />
+
+        {journey.length ? (
+          <div className="ps-journey">
+            <ol className="ps-journey__steps">
+              {journey.map((step, index) => (
+                <li key={`${step.title}-${index}`}>
+                  <button
+                    type="button"
+                    className={openStep === index ? 'is-active' : ''}
+                    onClick={() => setOpenStep(index)}
+                    aria-expanded={openStep === index}
+                  >
+                    <span>{step.title || `Step ${index + 1}`}</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+            {hasText(journey[openStep]?.body) ? (
+              <p className="ps-journey__body">{journey[openStep].body}</p>
+            ) : null}
           </div>
+        ) : null}
+
+        {challenges.length ? (
+          <div className="ps-challenges">
+            <h3>{settings.challengesTitle}</h3>
+            <ul>
+              {challenges.map((item, index) => (
+                <li key={`${item.challenge}-${index}`}>
+                  {hasText(item.challenge) ? <p className="ps-challenges__q">{item.challenge}</p> : null}
+                  {hasText(item.challenge) && hasText(item.solution) ? <span aria-hidden="true">↓</span> : null}
+                  {hasText(item.solution) ? <p className="ps-challenges__a">{item.solution}</p> : null}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </section>
+      ) : null}
+
+      {sectionEnabled('perform') && hasPerformance ? (
+      <section className="ps__section ps__section--band" id="built-to-perform">
+        <SectionHead title={settings.builtToPerform} />
+
+        {metrics.length ? (
+          <div className="ps-metrics">
+            {metrics.map((item, index) => (
+              <article key={`${item.label}-${index}`}>
+                {hasText(item.before) || hasText(item.after) ? (
+                  <p className="ps-metrics__swap">
+                    {hasText(item.before) ? <span className="ps-metrics__before">{item.before}</span> : null}
+                    {hasText(item.before) && hasText(item.after) ? (
+                      <span className="ps-metrics__arrow" aria-hidden="true">→</span>
+                    ) : null}
+                    {hasText(item.after) ? <strong>{item.after}</strong> : null}
+                  </p>
+                ) : hasText(item.value) ? (
+                  <p className="ps-metrics__value">{item.value}</p>
+                ) : null}
+                {hasText(item.label) ? <h3>{item.label}</h3> : null}
+              </article>
+            ))}
+          </div>
+        ) : null}
+
+        {quality.length ? (
+          <div className="ps-quality">
+            {quality.map((group, index) => {
+              const items = (group.items || []).filter(hasText);
+              return (
+                <article key={`${group.title}-${index}`}>
+                  {hasText(group.title) ? <h3>{group.title}</h3> : null}
+                  {items.length ? <ul>{items.map((entry) => <li key={entry}>{entry}</li>)}</ul> : null}
+                </article>
+              );
+            })}
+          </div>
+        ) : null}
+
+        {impact.length ? (
+          <ul className="ps-impact">
+            {impact.map((stat, index) => (
+              <li key={`${stat.label}-${index}`}>
+                {hasText(stat.value) ? <strong>{stat.value}</strong> : null}
+                {hasText(stat.label) ? <span>{stat.label}</span> : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </section>
+      ) : null}
+
+      {sectionEnabled('back') && hasLookingBack ? (
+      <section className="ps__section" id="looking-back">
+        <SectionHead title={settings.lookingBack} />
+
+        <div className="ps-back">
+          {learned.length ? (
+            <div className="ps-back__block">
+              <h3>{settings.learnedTitle}</h3>
+              <ul className="ps-back__learned">
+                {learned.map((item) => <li key={item}><p>{item}</p></li>)}
+              </ul>
+            </div>
+          ) : null}
+
+          {hasLinks ? (
+            <div className="ps-cta">
+              {hasText(settings.ctaPrompt) ? <p>{settings.ctaPrompt}</p> : null}
+              <div className="ps-cta__row">
+                <CtaLink href={liveUrl}>{settings.liveLabel}</CtaLink>
+                <CtaLink href={githubUrl}>{settings.githubLabel}</CtaLink>
+              </div>
+            </div>
+          ) : null}
         </div>
       </section>
+      ) : null}
 
+      {sectionEnabled('gallery') && gallery.length > 1 ? (
       <section className="ps__section ps__gallery" id="gallery">
         <div className="ps__coverflow" aria-roledescription="carousel">
           <button
@@ -574,6 +632,7 @@ function ProjectShowcase() {
                   style={{
                     '--offset': offset,
                     '--abs': abs,
+                    '--image-url': `url("${src}")`,
                     zIndex: 20 - abs,
                   }}
                   onClick={() => setCarouselIndex(index)}
@@ -611,6 +670,7 @@ function ProjectShowcase() {
           ))}
         </div>
       </section>
+      ) : null}
 
       {others.length ? (
         <section className="ps__more">
@@ -621,8 +681,9 @@ function ProjectShowcase() {
                 key={item.id}
                 to={`/projects/${encodeURIComponent(item.slug || item.id)}`}
                 className="ps__more-card"
+                style={{ '--image-url': `url("${item.image}")` }}
               >
-                <img src={item.image} alt="" />
+                {hasText(item.image) ? <img src={item.image} alt="" /> : null}
                 <div>
                   <p>{item.category}</p>
                   <h3>{item.name}</h3>

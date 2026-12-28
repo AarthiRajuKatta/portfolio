@@ -19,6 +19,18 @@ import './featuredProjects.css';
 const ICONS = ['building', 'pulse', 'cart', 'map', 'ledger'];
 const EMPTY_FACTS = { role: '', team: '', duration: '', status: '' };
 const EMPTY_LINKS = { live: '', github: '' };
+const PROJECT_SECTIONS = [
+  { id: 'technologies', label: 'Technologies' },
+  { id: 'story', label: 'The Story' },
+  { id: 'hood', label: 'Under the Hood' },
+  { id: 'hard', label: 'The Hard Parts' },
+  { id: 'perform', label: 'Built to Perform' },
+  { id: 'back', label: 'Looking Back' },
+  { id: 'gallery', label: 'Image Gallery' },
+];
+const DEFAULT_SECTION_VISIBILITY = Object.fromEntries(
+  PROJECT_SECTIONS.map(({ id }) => [id, true])
+);
 const SECTIONS = [
   { id: 'basics', label: 'Basics' },
   { id: 'story', label: 'Story' },
@@ -26,6 +38,7 @@ const SECTIONS = [
   { id: 'hard', label: 'Hard parts' },
   { id: 'perform', label: 'Performance' },
   { id: 'back', label: 'Looking back' },
+  { id: 'visibility', label: 'Sections' },
 ];
 const HEADING_FIELDS = [
   ['sectionIndex', 'Index'],
@@ -41,7 +54,6 @@ const HEADING_FIELDS = [
   ['builtToPerform', 'Performance'],
   ['lookingBack', 'Looking back'],
   ['learnedTitle', 'Learned'],
-  ['nextTitle', 'Built again'],
   ['moreProjects', 'More projects'],
   ['whyLabel', 'Why'],
   ['decisionLabel', 'Decision'],
@@ -108,6 +120,7 @@ function emptyProject() {
     next: [''],
     links: { ...EMPTY_LINKS },
     caseStudy: emptyCaseStudy(),
+    sections: { ...DEFAULT_SECTION_VISIBILITY },
     order: 0,
     isActive: true,
   };
@@ -292,6 +305,7 @@ function FeaturedProjects() {
   const [uploading, setUploading] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(emptyProject);
+  const [technologiesText, setTechnologiesText] = useState('');
   const [section, setSection] = useState('basics');
   const [mode, setMode] = useState('project');
 
@@ -347,6 +361,7 @@ function FeaturedProjects() {
     setEditingId(null);
     setSection('basics');
     setForm({ ...emptyProject(), order: projects.length });
+    setTechnologiesText('');
     setError('');
   }
 
@@ -354,6 +369,7 @@ function FeaturedProjects() {
     setMode('project');
     setEditingId(project._id);
     setSection('basics');
+    setTechnologiesText(listToCsv(project.technologies));
     setForm({
       ...emptyProject(),
       ...project,
@@ -375,6 +391,7 @@ function FeaturedProjects() {
       impact: project.impact?.length ? project.impact : [{ value: '', label: '' }],
       learned: project.learned?.length ? project.learned : [''],
       next: project.next?.length ? project.next : [''],
+      sections: { ...DEFAULT_SECTION_VISIBILITY, ...(project.sections || {}) },
       caseStudy: { ...emptyCaseStudy(), ...(project.caseStudy || {}) },
     });
     setError('');
@@ -435,7 +452,7 @@ function FeaturedProjects() {
       const payload = {
         ...form,
         gallery: (form.gallery || []).filter(Boolean),
-        technologies: (form.technologies || []).filter(Boolean),
+        technologies: csvToList(technologiesText),
         learned: (form.learned || []).filter(Boolean),
         next: (form.next || []).filter(Boolean),
       };
@@ -622,6 +639,27 @@ function FeaturedProjects() {
                     ))}
                   </div>
                   <div className="sm__col-body sm__col-body--scroll fp__form-body">
+                    {section === 'visibility' ? (
+                      <div className="fp__section-visibility">
+                        <p>Choose which sections appear on this project page. Empty sections stay hidden automatically.</p>
+                        {PROJECT_SECTIONS.map((item) => (
+                          <label className="fp__visibility-row" key={item.id}>
+                            <input
+                              type="checkbox"
+                              checked={form.sections?.[item.id] !== false}
+                              onChange={(event) =>
+                                updateForm('sections', {
+                                  ...DEFAULT_SECTION_VISIBILITY,
+                                  ...form.sections,
+                                  [item.id]: event.target.checked,
+                                })
+                              }
+                            />
+                            <span>{item.label}</span>
+                          </label>
+                        ))}
+                      </div>
+                    ) : null}
                     {section === 'basics' ? (
                       <div className="fp__fields">
                         <Field label="Project name">
@@ -661,8 +699,11 @@ function FeaturedProjects() {
                         </div>
                         <Field label="Technologies">
                           <input
-                            value={listToCsv(form.technologies)}
-                            onChange={(e) => updateForm('technologies', csvToList(e.target.value))}
+                            value={technologiesText}
+                            onChange={(e) => {
+                              setTechnologiesText(e.target.value);
+                              updateForm('technologies', csvToList(e.target.value));
+                            }}
                             placeholder="React, Node.js, Express"
                           />
                         </Field>
@@ -921,13 +962,7 @@ function FeaturedProjects() {
                             onChange={(e) => updateForm('learned', linesToList(e.target.value))}
                           />
                         </Field>
-                        <Field label="If I built it again (one per line)">
-                          <textarea
-                            rows={4}
-                            value={listToLines(form.next)}
-                            onChange={(e) => updateForm('next', linesToList(e.target.value))}
-                          />
-                        </Field>
+
                         <Field label="Live project URL">
                           <input
                             value={form.links.live}

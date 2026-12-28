@@ -1,5 +1,6 @@
 import Hero from './sections/hero/Hero';
 import Navbar from './Navbar';
+import SocialDock from './SocialDock';
 import AboutMe from './sections/aboutme/AboutMe';
 import Philosophy from './sections/philosophy/Philosophy';
 import TechnicalExpertise from './sections/expertise/TechnicalExpertise';
@@ -13,6 +14,7 @@ function Landing() {
   return (
     <main className="landing" id="top">
       <Navbar />
+      <SocialDock />
       <Hero />
       <AboutMe />
       <Philosophy />

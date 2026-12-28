@@ -487,3 +487,37 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+.fp__section-visibility {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.fp__section-visibility > p {
+  margin: 0 0 0.35rem;
+  color: #747b84;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.fp__visibility-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid #e4ddd0;
+  border-radius: 8px;
+  background: #fff;
+  color: #17140f;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fp__visibility-row input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: #d4a91a;
+}

@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import {
+  DEFAULT_PROJECT_SECTIONS,
   DEFAULT_SETTINGS,
   PROJECT_ICON_OPTIONS,
 } from './featuredProjects.constants.js';
@@ -51,6 +52,19 @@ function str(value) {
 function strList(value) {
   if (!Array.isArray(value)) return [];
   return value.map((item) => str(item)).filter(Boolean);
+}
+
+function projectSections(value = {}, fallback = {}) {
+  return Object.fromEntries(
+    Object.keys(DEFAULT_PROJECT_SECTIONS).map((key) => [
+      key,
+      value[key] != null
+        ? Boolean(value[key])
+        : fallback[key] != null
+          ? Boolean(fallback[key])
+          : DEFAULT_PROJECT_SECTIONS[key],
+    ])
+  );
 }
 
 function slugify(value) {
@@ -149,6 +163,7 @@ function mapProject(doc, { admin = false } = {}) {
         ? doc.caseStudy.results.filter(Boolean)
         : [],
     },
+    sections: projectSections(doc.sections),
     order: Number.isFinite(Number(doc.order)) ? Number(doc.order) : 0,
     isActive: doc.isActive !== false,
   };
@@ -249,6 +264,7 @@ function projectFromBody(body, fallback = {}) {
       solution: str(body.caseStudy?.solution ?? fallback.caseStudy?.solution),
       results: strList(body.caseStudy?.results ?? fallback.caseStudy?.results),
     },
+    sections: projectSections(body.sections, fallback.sections),
     order: Number.isFinite(Number(body.order))
       ? Number(body.order)
       : Number(fallback.order) || 0,
