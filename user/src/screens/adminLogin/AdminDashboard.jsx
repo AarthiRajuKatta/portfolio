@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { clearAdminToken, fetchAdminMe } from './adminAuth';
+import {
+  clearAdminToken,
+  fetchAdminDashboardBudget,
+  fetchAdminMe,
+  saveAdminDashboardBudget,
+} from './adminAuth';
 import AdminShell from './AdminShell';
 import './adminLogin.css';
 import './adminDashboard.css';
@@ -48,7 +53,11 @@ function monthDataFor(budgets, month) {
   return {
     income: Number.isFinite(Number(saved.income)) ? Number(saved.income) : 0,
     expenses: Array.isArray(saved.expenses)
-      ? saved.expenses.map((expense) => ({ ...expense, is_regular: expense.is_regular === true }))
+      ? saved.expenses.map((expense) => ({
+        ...expense,
+        enabled: expense.enabled !== false,
+        is_regular: expense.is_regular === true,
+      }))
       : [],
     todos: Array.isArray(saved.todos) ? saved.todos : [],
     toBuys: Array.isArray(saved.toBuys) ? saved.toBuys : [],
@@ -124,6 +133,10 @@ function AdminDashboard() {
   const [savedBudgets] = useState(readSavedBudgets);
   const [budgets, setBudgets] = useState(savedBudgets.budgets);
   const [storageError, setStorageError] = useState(savedBudgets.error);
+  const [budgetLoaded, setBudgetLoaded] = useState(false);
+  const [budgetLoadError, setBudgetLoadError] = useState('');
+  const [budgetLoadAttempt, setBudgetLoadAttempt] = useState(0);
+  const [saveStatus, setSaveStatus] = useState('');
   const [editingId, setEditingId] = useState(null);
   const [showAddForm, setShowAddForm] = useState(false);
   const [newExpense, setNewExpense] = useState({ name: '', amount: '' });
@@ -131,6 +144,8 @@ function AdminDashboard() {
   const [newToBuy, setNewToBuy] = useState({ name: '', amount: '' });
   const [expenseToDelete, setExpenseToDelete] = useState(null);
   const hasMounted = useRef(false);
+  const saveQueue = useRef(Promise.resolve());
+  const latestBudgetSnapshot = useRef('');
   const monthData = monthDataFor(budgets, month);
   const expenses = monthData.expenses;
   const todos = monthData.todos;
@@ -139,16 +154,19 @@ function AdminDashboard() {
     () => MONTH_OPTIONS.find((option) => option.value === month)?.label || month,
     [month]
   );
-  const planned = expenses.reduce((total, expense) => total + Number(expense.amount || 0), 0);
+  const enabledExpenses = expenses.filter((expense) => expense.enabled);
+  const planned = enabledExpenses.reduce((total, expense) => total + Number(expense.amount || 0), 0);
   const spent = expenses.reduce(
-    (total, expense) => total + (expense.paid ? Number(expense.amount || 0) : 0),
+    (total, expense) =>
+      total + (expense.enabled && expense.paid ? Number(expense.amount || 0) : 0),
     0
   ) + toBuys.reduce(
     (total, item) => total + (item.purchased ? Number(item.amount || 0) : 0),
     0
   );
   const pending = expenses.reduce(
-    (total, expense) => total + (!expense.paid ? Number(expense.amount || 0) : 0),
+    (total, expense) =>
+      total + (expense.enabled && !expense.paid ? Number(expense.amount || 0) : 0),
     0
   );
 
@@ -168,6 +186,39 @@ function AdminDashboard() {
   }, [navigate]);
 
   useEffect(() => {
+    let active = true;
+    setBudgetLoaded(false);
+    setBudgetLoadError('');
+
+    async function loadBudget() {
+      try {
+        const remoteBudgets = await fetchAdminDashboardBudget();
+        let nextBudgets = remoteBudgets;
+        if (
+          Object.keys(remoteBudgets).length === 0 &&
+          Object.keys(savedBudgets.budgets).length > 0
+        ) {
+          await saveAdminDashboardBudget(savedBudgets.budgets);
+          nextBudgets = savedBudgets.budgets;
+        }
+        if (active) {
+          setBudgets(nextBudgets);
+          setBudgetLoaded(true);
+        }
+      } catch (error) {
+        if (active) {
+          setBudgetLoadError(error.message || 'Failed to load dashboard budget.');
+        }
+      }
+    }
+
+    loadBudget();
+    return () => {
+      active = false;
+    };
+  }, [budgetLoadAttempt, savedBudgets]);
+
+  useEffect(() => {
     if (!hasMounted.current) {
       hasMounted.current = true;
       return;
@@ -179,6 +230,37 @@ function AdminDashboard() {
       setStorageError('Your budget could not be saved in this browser.');
     }
   }, [budgets]);
+
+  useEffect(() => {
+    if (!budgetLoaded) return undefined;
+
+    let active = true;
+    const snapshot = JSON.stringify(budgets);
+    latestBudgetSnapshot.current = snapshot;
+    const timer = window.setTimeout(() => {
+      setSaveStatus('Saving to database…');
+      const save = () => saveAdminDashboardBudget(JSON.parse(snapshot));
+      const request = saveQueue.current.then(save, save);
+      saveQueue.current = request;
+      request.then(
+        () => {
+          if (active && latestBudgetSnapshot.current === snapshot) {
+            setSaveStatus('Saved to database.');
+          }
+        },
+        (error) => {
+          if (active && latestBudgetSnapshot.current === snapshot) {
+            setSaveStatus(error.message || 'Dashboard budget could not be saved.');
+          }
+        }
+      );
+    }, 500);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [budgetLoaded, budgets]);
 
   useEffect(() => {
     if (!expenseToDelete) return undefined;
@@ -260,7 +342,14 @@ function AdminDashboard() {
     updateMonth({
       expenses: [
         ...expenses,
-        { id: `${Date.now()}-${Math.random()}`, name, amount, paid: false, is_regular: false },
+        {
+          id: `${Date.now()}-${Math.random()}`,
+          name,
+          amount,
+          enabled: true,
+          paid: false,
+          is_regular: false,
+        },
       ],
     });
     setNewExpense({ name: '', amount: '' });
@@ -316,6 +405,19 @@ function AdminDashboard() {
       contentClassName="budget-content"
     >
       <section className="budget-page" aria-label={`${monthLabel} budget`}>
+        {!budgetLoaded ? (
+          <div className="budget-storage-error" role={budgetLoadError ? 'alert' : 'status'}>
+            {budgetLoadError ? (
+              <>
+                <p>{budgetLoadError}</p>
+                <button type="button" onClick={() => setBudgetLoadAttempt((attempt) => attempt + 1)}>
+                  Retry loading
+                </button>
+              </>
+            ) : 'Loading budget from database…'}
+          </div>
+        ) : (
+          <>
         <div className="budget-toolbar">
           <label className="budget-control">
             <span>Month</span>
@@ -405,6 +507,7 @@ function AdminDashboard() {
                   <tr>
                     <th scope="col">Expense</th>
                     <th scope="col">Planned amount</th>
+                    <th scope="col">Enabled</th>
                     <th scope="col">Regular</th>
                     <th scope="col">Status</th>
                     <th scope="col"><span className="budget-sr-only">Actions</span></th>
@@ -412,7 +515,13 @@ function AdminDashboard() {
                 </thead>
                 <tbody>
                   {expenses.map((expense) => (
-                    <tr key={expense.id} className={expense.paid ? 'is-paid' : ''}>
+                    <tr
+                      key={expense.id}
+                      className={[
+                        expense.paid ? 'is-paid' : '',
+                        expense.enabled ? '' : 'is-disabled',
+                      ].filter(Boolean).join(' ')}
+                    >
                       <td>
                         {editingId === expense.id ? (
                           <input
@@ -448,6 +557,20 @@ function AdminDashboard() {
                         <label className="budget-switch">
                           <input
                             type="checkbox"
+                            checked={expense.enabled}
+                            aria-label={`${expense.enabled ? 'Enabled' : 'Disabled'} expense: ${expense.name}`}
+                            onChange={(event) =>
+                              updateExpense(expense.id, { enabled: event.target.checked })
+                            }
+                          />
+                          <span className="budget-switch__track" aria-hidden="true" />
+                          <span>{expense.enabled ? 'Yes' : 'No'}</span>
+                        </label>
+                      </td>
+                      <td>
+                        <label className="budget-switch">
+                          <input
+                            type="checkbox"
                             checked={expense.is_regular}
                             aria-label={`${expense.is_regular ? 'Regular' : 'Non-regular'} expense: ${expense.name}`}
                             onChange={(event) =>
@@ -463,6 +586,7 @@ function AdminDashboard() {
                           <input
                             type="checkbox"
                             checked={expense.paid}
+                            disabled={!expense.enabled}
                             onChange={(event) =>
                               updateExpense(expense.id, { paid: event.target.checked })
                             }
@@ -494,7 +618,7 @@ function AdminDashboard() {
                   ))}
                   {!expenses.length ? (
                     <tr>
-                      <td className="budget-empty" colSpan="5">No expenses planned for this month yet.</td>
+                      <td className="budget-empty" colSpan="6">No expenses planned for this month yet.</td>
                     </tr>
                   ) : null}
                 </tbody>
@@ -668,6 +792,9 @@ function AdminDashboard() {
           </div>
         ) : null}
         {storageError ? <p className="budget-storage-error" role="status">{storageError}</p> : null}
+        {saveStatus ? <p className="budget-storage-error" role="status">{saveStatus}</p> : null}
+          </>
+        )}
       </section>
     </AdminShell>
   );

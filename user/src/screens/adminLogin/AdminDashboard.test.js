@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import AdminDashboard from './AdminDashboard';
 
 jest.mock('react-router-dom', () => ({
@@ -7,8 +7,16 @@ jest.mock('react-router-dom', () => ({
 
 jest.mock('./adminAuth', () => ({
   clearAdminToken: jest.fn(),
-  fetchAdminMe: () => Promise.reject(new Error('Authentication is outside this test')),
+  fetchAdminMe: jest.fn(),
+  fetchAdminDashboardBudget: jest.fn(),
+  saveAdminDashboardBudget: jest.fn(),
 }));
+
+const {
+  fetchAdminMe,
+  fetchAdminDashboardBudget,
+  saveAdminDashboardBudget,
+} = jest.requireMock('./adminAuth');
 
 jest.mock('./AdminShell', () => function MockAdminShell({ title, children }) {
   return (
@@ -19,8 +27,9 @@ jest.mock('./AdminShell', () => function MockAdminShell({ title, children }) {
   );
 });
 
-function renderDashboard() {
-  return render(<AdminDashboard />);
+async function renderDashboard() {
+  render(<AdminDashboard />);
+  await screen.findByText('No expenses planned for this month yet.');
 }
 
 function summaryValue(label) {
@@ -30,10 +39,13 @@ function summaryValue(label) {
 
 beforeEach(() => {
   window.localStorage.clear();
+  fetchAdminMe.mockReturnValue(new Promise(() => {}));
+  fetchAdminDashboardBudget.mockResolvedValue({});
+  saveAdminDashboardBudget.mockResolvedValue({});
 });
 
-test('starts empty and updates totals as budget items are added', () => {
-  renderDashboard();
+test('starts empty and updates totals as budget items are added', async () => {
+  await renderDashboard();
 
   expect(screen.getByRole('heading', { name: 'My Monthly Budget' })).toBeInTheDocument();
   expect(screen.queryByText('Rent')).not.toBeInTheDocument();
@@ -96,8 +108,8 @@ test('starts empty and updates totals as budget items are added', () => {
   expect(summaryValue('Actually spent')).toHaveTextContent('₹9,300');
 });
 
-test('regular expenses appear in every month and non-regular expenses stay local', () => {
-  renderDashboard();
+test('regular expenses appear in every month and non-regular expenses stay local', async () => {
+  await renderDashboard();
 
   fireEvent.click(screen.getByRole('button', { name: '+ Add expense' }));
   fireEvent.change(screen.getByPlaceholderText('Expense name'), { target: { value: 'Internet' } });
@@ -141,7 +153,41 @@ test('regular expenses appear in every month and non-regular expenses stay local
   expect(screen.getByText('Internet')).toBeInTheDocument();
 });
 
-test('clears legacy default budget data on first load', () => {
+test('disables an expense for the selected month without affecting recurring months', async () => {
+  await renderDashboard();
+
+  fireEvent.change(screen.getByRole('spinbutton', { name: 'Monthly income' }), {
+    target: { value: '1000' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: '+ Add expense' }));
+  fireEvent.change(screen.getByPlaceholderText('Expense name'), { target: { value: 'Utilities' } });
+  fireEvent.change(screen.getByPlaceholderText('Amount (₹)'), { target: { value: '100' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Add expense', exact: true }));
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Non-regular expense: Utilities' }));
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Mark paid' }));
+
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Enabled expense: Utilities' }));
+  expect(screen.getByRole('checkbox', { name: 'Disabled expense: Utilities' })).not.toBeChecked();
+  expect(screen.getByRole('row', { name: /Utilities/ })).toHaveClass('is-disabled');
+  expect(screen.getByRole('checkbox', { name: 'Paid' })).toBeDisabled();
+  expect(summaryValue('Expected savings')).toHaveTextContent('₹1,000');
+  expect(summaryValue('Actually spent')).toHaveTextContent('₹0');
+  expect(summaryValue('Pending payments')).toHaveTextContent('₹0');
+
+  fireEvent.change(screen.getByRole('combobox', { name: 'Month' }), {
+    target: { value: '2027-02' },
+  });
+  expect(screen.getByRole('checkbox', { name: 'Enabled expense: Utilities' })).toBeChecked();
+
+  fireEvent.change(screen.getByRole('combobox', { name: 'Month' }), {
+    target: { value: '2027-01' },
+  });
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Disabled expense: Utilities' }));
+  expect(screen.getByRole('checkbox', { name: 'Paid' })).toBeChecked();
+  expect(summaryValue('Actually spent')).toHaveTextContent('₹100');
+});
+
+test('clears legacy default budget data on first load', async () => {
   window.localStorage.setItem('aarthi-monthly-budget', JSON.stringify({
     '2027-01': {
       income: 37000,
@@ -149,15 +195,15 @@ test('clears legacy default budget data on first load', () => {
     },
   }));
 
-  renderDashboard();
+  await renderDashboard();
 
   expect(window.localStorage.getItem('aarthi-monthly-budget')).toBeNull();
   expect(screen.getByText('No expenses planned for this month yet.')).toBeInTheDocument();
   expect(summaryValue('Remaining balance')).toHaveTextContent('₹0');
 });
 
-test('confirms before deleting a planned expense', () => {
-  renderDashboard();
+test('confirms before deleting a planned expense', async () => {
+  await renderDashboard();
 
   fireEvent.change(screen.getByRole('spinbutton', { name: 'Monthly income' }), {
     target: { value: '500' },
@@ -178,4 +224,52 @@ test('confirms before deleting a planned expense', () => {
   expect(screen.queryByText('Rent')).not.toBeInTheDocument();
   expect(summaryValue('Expected savings')).toHaveTextContent('₹500');
   expect(summaryValue('Pending payments')).toHaveTextContent('₹0');
+});
+
+test('loads budget from the database and saves changes back to it', async () => {
+  fetchAdminDashboardBudget.mockResolvedValue({
+    '2027-01': { income: 1200, expenses: [], todos: [], toBuys: [] },
+  });
+
+  await renderDashboard();
+
+  expect(screen.getByRole('spinbutton', { name: 'Monthly income' })).toHaveValue(1200);
+  fireEvent.change(screen.getByRole('spinbutton', { name: 'Monthly income' }), {
+    target: { value: '2400' },
+  });
+
+  await waitFor(
+    () =>
+      expect(saveAdminDashboardBudget).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          '2027-01': expect.objectContaining({ income: 2400 }),
+        })
+      ),
+    { timeout: 3000 }
+  );
+});
+
+test('migrates a browser-saved budget when the database has no budget yet', async () => {
+  window.localStorage.setItem('aarthi-monthly-budget-v2', JSON.stringify({
+    '2027-01': { income: 1800, expenses: [], todos: [], toBuys: [] },
+  }));
+
+  await renderDashboard();
+
+  expect(screen.getByRole('spinbutton', { name: 'Monthly income' })).toHaveValue(1800);
+  await waitFor(() =>
+    expect(saveAdminDashboardBudget).toHaveBeenCalledWith({
+      '2027-01': { income: 1800, expenses: [], todos: [], toBuys: [] },
+    })
+  );
+});
+
+test('shows a retry action when the database cannot load the budget', async () => {
+  fetchAdminDashboardBudget.mockRejectedValue(new Error('Database unavailable'));
+
+  render(<AdminDashboard />);
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Database unavailable');
+  expect(screen.getByRole('button', { name: 'Retry loading' })).toBeInTheDocument();
+  expect(screen.queryByRole('spinbutton', { name: 'Monthly income' })).not.toBeInTheDocument();
 });

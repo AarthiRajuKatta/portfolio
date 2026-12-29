@@ -3,6 +3,7 @@ import express from 'express';
 import cors from 'cors';
 import adminLoginRoutes from './adminLogin/adminLogin.routes.js';
 import adminDashboardEventRoutes from './adminLogin/adminDashboard.event.routes.js';
+import adminDashboardBudgetRoutes from './adminLogin/adminDashboard.budget.routes.js';
 import {
   socialMediaPublicRoutes,
   socialMediaAdminRoutes,
@@ -46,6 +47,7 @@ app.get('/api/health', (_req, res) => {
 
 app.use('/api/admin', adminLoginRoutes);
 app.use('/api/admin/events', adminDashboardEventRoutes);
+app.use('/api/admin/budget', adminDashboardBudgetRoutes);
 app.use('/api/admin/social-media', socialMediaAdminRoutes);
 app.use('/api/admin/about', aboutAdminRoutes);
 app.use('/api/admin/projects', featuredProjectsAdminRoutes);

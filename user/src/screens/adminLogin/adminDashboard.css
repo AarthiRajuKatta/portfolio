@@ -2692,6 +2692,12 @@
   color: #4c6e45;
 }
 
+.budget-table tr.is-disabled .budget-expense-name,
+.budget-table tr.is-disabled .budget-amount,
+.budget-table tr.is-disabled .budget-paid {
+  color: #aaa49a;
+}
+
 .budget-row-actions {
   text-align: right;
 }
@@ -2726,6 +2732,14 @@
   margin: 0;
   color: #a33b31;
   font-size: 0.75rem;
+}
+
+.budget-storage-error > p {
+  margin: 0;
+}
+
+.budget-storage-error button {
+  margin-top: 0.5rem;
 }
 
 .budget-sr-only {
@@ -3003,6 +3017,11 @@
 
 .budget-table th:nth-child(4),
 .budget-table td:nth-child(4) {
+  width: 14%;
+}
+
+.budget-table th:nth-child(5),
+.budget-table td:nth-child(5) {
   width: 17%;
 }
 

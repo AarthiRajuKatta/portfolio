@@ -126,6 +126,25 @@ export async function deleteEvent(id) {
   return adminFetch(`/api/admin/events/${id}`, { method: 'DELETE' });
 }
 
+export async function fetchAdminDashboardBudget() {
+  const data = await adminFetch('/api/admin/budget');
+  if (!data.budgets || typeof data.budgets !== 'object' || Array.isArray(data.budgets)) {
+    throw new Error('The dashboard budget response is invalid');
+  }
+  return data.budgets;
+}
+
+export async function saveAdminDashboardBudget(budgets) {
+  const data = await adminFetch('/api/admin/budget', {
+    method: 'PUT',
+    body: JSON.stringify({ budgets }),
+  });
+  if (!data.budgets || typeof data.budgets !== 'object' || Array.isArray(data.budgets)) {
+    throw new Error('The saved dashboard budget response is invalid');
+  }
+  return data.budgets;
+}
+
 export async function fetchSocialMediaAdmin() {
   return adminFetch('/api/admin/social-media');
 }
